@@ -26,6 +26,10 @@
 clear; close all;
 
 P   = le_params('ddsm2');
+% Configuracao DESTA medida, independente do contrato congelado: integradores
+% largos (32 bits) e SEM saturacao, para observar a excursao natural do laco.
+% (O contrato final satura em W_I1/W_I2 menores; ver ddsm2_satur.m.)
+P.W_I1 = 32; P.W_I2 = 32; P.SAT = 0;
 FS  = 2^(P.W_IN - 1);
 N   = 2^16;
 OSR = 64;
@@ -49,7 +53,7 @@ fmt = @(v) sprintf('%9.2f', v / FS);
 [~, ~, ~, t0] = ddsm2(zeros(1, N), P);
 e0  = [max(abs(t0.w1(1001:end))), max(abs(t0.w2(1001:end)))];
 env = MARGEM * e0;
-fprintf('--- campanha de estabilidade, 2a ordem (W_I1/W_I2 = %d/%d PROVISORIO) ---\n', P.W_I1, P.W_I2);
+fprintf('--- campanha de estabilidade, 2a ordem (medida com W_I1/W_I2 = %d/%d, SEM saturacao) ---\n', P.W_I1, P.W_I2);
 fprintf('envelope com entrada zero: |w1| <= %d (%.2f FS), |w2| <= %d (%.2f FS); x %d -> criterio\n', ...
         e0(1), e0(1)/FS, e0(2), e0(2)/FS, MARGEM);
 

@@ -24,13 +24,23 @@
 `define DDSM2_A2     2
 
 // ===========================================================================
-// LARGURAS PROVISORIAS -- NAO CONGELADAS.
-// Escolhidas largas de proposito para observar a excursao NATURAL do laco,
-// sem saturacao. O modelo nao satura: se um integrador sair desta faixa, e
-// ALARME (o laco divergiu), reportado como resultado da etapa 3, e NAO motivo
-// para aumentar a largura. Fechar com a campanha de estabilidade (etapa 3).
+// LARGURAS, SATURACAO E FAIXA ESPECIFICADA -- CONTRATO CONGELADO
+// Definidos a partir da campanha de estabilidade (docs/ddsm2-cifb.md, secao 3)
+// e validados em model/ddsm2_satur.m:
+// 1. A saturacao e inativa dentro da faixa especificada |x| <= 0,9 (senoide,
+//    DC e rampa; zero divergencias contra o modelo sem saturacao).
+// 2. Ausencia de windup: o laco sai da saturacao em numero finito de ciclos
+//    (<= 25 ciclos apos sobrecarga extrema em -FS, +FS ou alternancia;
+//    destravamento em <= 24 ciclos; nenhum estado de equilibrio saturado).
+// 3. Desempenho dentro da faixa rigorosamente identico ao modelo sem saturacao.
 // ===========================================================================
-`define DDSM2_W_I1   32   // PROVISORIO: largura do integrador 1, com sinal
-`define DDSM2_W_I2   32   // PROVISORIO: largura do integrador 2, com sinal
+`define DDSM2_W_I1   19   // integrador 1, com sinal (+/-8 FS)
+`define DDSM2_W_I2   21   // integrador 2, com sinal (+/-32 FS)
+`define DDSM2_SAT    1    // 1 = satura os integradores (nunca wrap-around)
+
+// Faixa de entrada ESPECIFICADA, em milesimos de FS: |u| <= 0,900 FS (|u| <= 29491).
+// Nao e imposta pelo hardware (a entrada aceita qualquer palavra de W_IN bits);
+// fora dela o desempenho nao e garantido e a saturacao protege o laco.
+`define DDSM2_FAIXA_PERMIL 900
 
 `endif

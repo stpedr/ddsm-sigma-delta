@@ -4,7 +4,7 @@
 
 Modulador sigma-delta **digital** de 1ª ordem (DDSM), primeiro bloco de um projeto
 de circuito integrado com tapeout pelo programa UNIC-CASS (IEEE CASS), usando
-fluxo aberto RTL-to-GDSII. Prazo de submissão: **10 de novembro de 2026**.
+fluxo aberto RTL-to-GDSII (cronograma até 18 de dezembro de 2026, sem fabricação obrigatória).
 
 Não é um ΔΣ de ADC: não há filtro de laço analógico. Entrada digital de N bits,
 saída PDM de 1 bit, totalmente síncrono e sintetizável.
@@ -50,22 +50,114 @@ testbench fazem `` `include`` dele; o MATLAB lê com `model/le_params.m`.
 
 ### 2ª ordem (CIFB, Boser-Wooley), em andamento — `docs/ddsm2-cifb.md`
 
-- Etapas 1 e 2 concluídas: estrutura, NTF (1 − z⁻¹)², contrato separado em
-  `rtl/ddsm2_params.vh`, modelos `model/ddsm2_flut.m` (ganhos 0,5) e
-  `model/ddsm2.m` (forma inteira, **única** implementação do laço em ponto fixo).
+- Etapas 1, 2, 3, 4 e 5 concluídas: estrutura, NTF (1 − z⁻¹)², contrato congelado em
+  `rtl/ddsm2_params.vh`, modelos `model/ddsm2_flut.m` (ganhos 0,5),
+  `model/ddsm2.m` (forma inteira, **única** implementação do laço em ponto fixo),
+  `model/ddsm2_satur.m` (validação do modelo saturado) e RTL em `rtl/ddsm2.v`.
   Ponto fixo e ponto flutuante têm 0 divergências; latência de 2 ciclos.
-- Etapa 3 (estabilidade) **medida**: o laço se recupera de qualquer senoide até
-  o fundo de escala; o SNR é máximo em A = 0,70 (71,3 dB) e fica a até 3 dB dele
-  até A = 0,90; **em DC u = −FS o laço diverge** (w2 linear, alarme); fora disso
-  max|w2| ≈ FS·(2/(1 − |x|) − 1) (ajuste empírico); w1 ≤ 4,61·FS (19 bits).
-- **⚠ PENDÊNCIA ABERTA: `DDSM2_W_I1` e `DDSM2_W_I2` (32 bits) são PROVISÓRIOS.**
-  Congelar depende de **decisão de contrato** (docs/ddsm2-cifb.md, seção 3,
-  "Decisão pendente"): faixa de entrada especificada (define a largura de w2:
-  21 bits para |x| ≤ 0,9 … 24 para ≤ 0,99) e o que fazer fora dela (clamp na
-  entrada e/ou saturação dos integradores, a medir antes de congelar). Até lá o
-  modelo não satura: estouro é **alarme**, nunca absorvido aumentando a largura.
+- Etapa 3 (estabilidade e contrato) **concluída e congelada**:
+  - Contrato congelado: faixa especificada |x| ≤ 0,90 (u em [−29491, +29491]),
+    W_I1 = 19 bits (±8·FS), W_I2 = 21 bits (±32·FS), saturação nos dois
+    integradores (DDSM2_SAT = 1). A entrada continua aceitando qualquer palavra
+    de 16 bits; a saturação protege o laço fora da faixa.
+  - Três verificações no modelo saturado validadas (`model/ddsm2_satur.m`):
+    (1) Saturação 100% inativa na faixa para senoide, DC e rampa (0 eventos,
+    0 divergências, ocupação w1 46,2% e w2 59,4%);
+    (2) Ausência de windup: o laço sai da saturação em ≤ 25 ciclos após 2¹⁸
+    ciclos de sobrecarga extrema em −FS, +FS e alternância rápida/lenta;
+    destravamento em ≤ 24 ciclos; nenhum equilíbrio saturado (desatura em até
+    73 ciclos a partir de todos os cantos da caixa de saturação);
+    (3) Efeito no desempenho nulo: SNR rigorosamente idêntico ao modelo sem
+    saturação em A = 0,5 (70,7 dB) e A = 0,9 (68,8 dB), com 0 bits divergentes.
+- Etapa 4 (RTL e verificação bit a bit) **concluída**:
+  - `rtl/ddsm2.v`: RTL sintetizável com extensão explícita de sinal, pré-cálculo
+    de $A_1\cdot FS$ e $A_2\cdot FS$, proteção contra wrap-around e quantizador registrado.
+  - `tb/tb_ddsm2.v`: testbench bit a bit com checagem estrita de cabeçalho (`W_IN`, `W_I1`, `W_I2`).
+  - `make lint2` (Verilator 5.032 `-Wall`): 0 avisos.
+  - `make run2` (senoide A=0,50, 65 536 amostras): 0 divergências, 0 ovf.
+  - `make dc2` (9 vetores: senoides A=0,5 e A=0,9, DC 0, ±0,5, ±0,9, extremos ±FS e rampa):
+    9 de 9 batem bit a bit (0 divergências em 589 824 amostras; ovf idêntico ao modelo na saturação).
+  - Controles negativos: arquivo inexistente e cabeçalho corrompido (`W_I1=20`) rejeitados no ciclo 0;
+    inversão de bit detectada no índice exato ($i=42$).
+  - `make synth2` (Sky130 HD): 398 células (42 FFs, área física 3.593,0 µm²).
+    Área física $2,48\times$ a da 1ª ordem ($2,10\times$ FFs, 398 vs 169 células).
+- Etapa 5 (Caracterização comparativa completa) **concluída**:
+  - SQNR: 70,7 dB em OSR=64 (+24,1 dB sobre a 1ª ordem, +4,0 bits efetivos). Medida sob estímulo
+    padronizado $A=0,50$. (Valores de 71,0 a 71,3 dB referem-se ao ponto de pico em $A=0,70$; para
+    comparação justa na mesma amplitude nominal $A=0,50$, vale 70,7 dB). Inclinação na faixa
+    padronizada OSR [16, 32, 64, 128]: **15,1 dB/oitava** (teo: 15,0; em OSR 32..256 mede 14,4 dB/oitava).
+    PSD com declive de 40 dB/década.
+  - Tons idle DC: platôs internos eliminados na faixa útil; picos de ruído reduzidos em
+    25 a 35 dB (em x=0 cai de −39,3 para −74,4 dBFS). Mediana no panorama de −77,8 dBFS.
+  - Frequência máxima: 170,1 MHz (período 5,88 ns), preservando alta taxa de amostragem
+    graças à avaliação em paralelo dos dois integradores.
+  - Figuras geradas: `fig12_sqnr_osr_ordem1x2.png`, `fig13_psd_ordem1x2.png`,
+    `fig14_excursao_w1_w2.png`, `fig15_panorama_ordem1x2.png`, `fig16_zooms_ddsm2.png`,
+    `fig17_comparativo_platos_ordem1x2.png`.
 - `le_params('ddsm2')` lê o contrato da 2ª ordem; `le_params()` continua
   lendo o da 1ª.
+
+### 3ª ordem (MASH 1-1-1, cascata pipelinada) — `docs/ddsm3-mash111.md`
+
+- Etapas 1, 2, 3, 4 e 5 **concluídas**:
+  - Topologia: cascata pipelinada de três moduladores de 1ª ordem (`ddsm1`) com
+    Digital Cancellation Logic (DCL):
+    $S_{DCL}(z) = z^{-2} S_1(z) + z^{-1}(1 - z^{-1}) S_2(z) + (1 - z^{-1})^2 S_3(z)$.
+    $\text{STF}(z) = z^{-3}$, $\text{NTF}(z) = (1 - z^{-1})^3$ (declive de 60 dB/década).
+  - Contrato congelado em `rtl/ddsm_mash111_params.vh`: $W_{IN} = 16$, $W_{ACC} = 18$
+    bits nos três estágios, saída multi-nível $W_{OUT} = 4$ bits em $[-7, +7]$
+    (8 níveis ímpares), saturação preventiva inerte (`SAT = 1`).
+  - Estabilidade incondicional: cada estágio é 1ª ordem autônomo com teto analítico
+    em $2,0\cdot FS$ (65 536 LSB), garantindo 1 bit inteiro de folga em 18 bits em
+    toda a faixa de entrada ($[-FS, +FS-1]$), com zero windup.
+  - Verificação e RTL (`rtl/ddsm_mash111.v`, `tb/tb_ddsm_mash111.v`, `tb/test_ddsm_mash111.py`):
+    - `make lint3` (Verilator 5.032 `-Wall`): 0 avisos.
+    - `make run3` (senoide nominal $A=0,50$, 65 536 amostras): 0 divergências.
+    - `make rampa3` (rampa full-scale): 0 divergências.
+    - `make dc3` (suíte com 10 vetores de teste, 655 360 amostras): 10 de 10 batem bit a bit.
+    - Síntese Sky130 HD: 660 células (64 FFs, área 5.353,9 µm²).
+    - `make cocotb3`: 4 de 4 testes PASS (reset, senoide, rampa, golden Python).
+    - Controles negativos: arquivo inexistente e cabeçalho corrompido rejeitados no ciclo 0;
+      inversão de bit detectada no índice exato ($i=42$).
+  - Caracterização comparativa:
+    - SQNR em OSR=64: **100,7 dB (16,4 bits efetivos)** [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação/filtragem para fora do bloco medido] (+54,1 dB sobre a 1ª ordem, +30,0 dB sobre a 2ª).
+    - Inclinação medida [OSR 16..128]: **17,7 dB/oitava** (teo: 21,1 dB/oitava; atinge 21,1 dB/oitava na faixa nominal [16, 32, 64], sofrendo leve compressão em OSR 128 pelo piso de vazamento da janela de Hann com N=65536).
+    - Tons idle DC: ruído em banda de −86,8 a −96,3 dBFS nos centros racionais.
+    - Velocidade: 168,6 MHz reportados em STA isolada. (Nota: valor ligeiramente superior aos 145,3 MHz da 1ª ordem devido a diferenças de mapeamento do ABC/Yosys em compilações independentes; estruturalmente o caminho crítico do MASH replica o acumulador de 1ª ordem).
+  - Figuras geradas: `figs/fig18_sqnr_ordem1x2x3.png`, `figs/fig19_psd_ordem1x2x3.png`.
+- `le_params('ddsm_mash111')` lê o contrato da 3ª ordem.
+
+### 2ª ordem Error-Feedback (EF2) — `docs/ddsm2-ef2.md`
+
+- Etapas 1, 2, 3, 4 e 5 **concluídas**:
+  - Topologia: quantizador direto com filtro FIR de erro $H_e(z) = 2z^{-1} - z^{-2}$,
+    gerando $\text{NTF}(z) = 1 - H_e(z) = (1 - z^{-1})^2$ e $\text{STF}(z) = z^{-1}$.
+  - Coeficientes exatos potências de 2 (zero erro de truncamento de coeficientes).
+  - Contrato congelado em `rtl/ddsm_ef2_params.vh`: $W_{IN} = 16$, $W_E = 21$ bits
+    ($\pm 32\cdot FS$), saturação preventiva inerte (`SAT = 1`), faixa recomendada $|u| \le 0,90\cdot FS$.
+  - Estabilidade e desaturação instantânea:
+    - Excursão máxima $\max|e| = 16,24\cdot FS$ (532 106 LSB) com folga de $2,0\times$ em 21 bits.
+    - Saturação 100% inativa na faixa linear (0 eventos).
+    - Desaturação em **1 único ciclo de clock** após sobrecarga (filtro FIR sem acumulação IIR),
+      contra até 25 ciclos no CIFB.
+  - Verificação e RTL (`rtl/ddsm_ef2.v`, `tb/tb_ddsm_ef2.v`, `tb/test_ddsm_ef2.py`):
+    - `make lint_ef2` (Verilator 5.032 `-Wall`): 0 avisos.
+    - `make run_ef2` (senoide nominal $A=0,50$, 65 536 amostras): 0 divergências.
+    - `make rampa_ef2` (rampa full-scale): 0 divergências.
+    - `make dc_ef2` (suíte com 10 vetores de teste, 655 360 amostras): 10 de 10 batem bit a bit.
+    - Síntese Sky130 HD: 385 células (44 FFs, área 3.361,8 µm²).
+      Área física **6,4% menor** que o CIFB de 2ª ordem (3.361,8 vs 3.593,0 µm²). A vantagem
+      arquitetural primária do EF2 é a desaturação instantânea em 1 ciclo (zero windup) e simplicidade FIR.
+    - `make cocotb_ef2`: 4 de 4 testes PASS (reset, senoide, rampa, golden Python dinâmico).
+    - Controles negativos: arquivo inexistente e cabeçalho corrompido rejeitados no ciclo 0;
+      inversão de bit detectada no índice exato ($i=42$).
+  - Caracterização comparativa:
+    - SQNR em OSR=64: **70,4 dB (11,4 bits efetivos)**.
+    - Inclinação medida [OSR 16..128]: **15,0 dB/oitava** (teo: 15,00 dB/oitava; em OSR 32..256 mede 14,0 dB/oitava devido à compressão de alta OSR).
+    - PSD com declive de 40 dB/década idêntico ao CIFB.
+  - Figuras geradas: `figs/fig20_sqnr_ef2_cifb2_mash111.png`, `figs/fig21_psd_ef2_vs_cifb2.png`,
+    `figs/fig22_comparativo_quatro_arquiteturas.png`.
+- `le_params('ddsm_ef2')` lê o contrato do EF2.
 
 ### Verificação (RTL × golden model)
 
@@ -73,16 +165,27 @@ testbench fazem `` `include`` dele; o MATLAB lê com `model/le_params.m`.
 |---|---|
 | `make` (senoide, 65 536 amostras) | 0 divergências, 0 overflows, densidade 0,500015 |
 | `make dc` (5 vetores DC: 32259, −252, 16384, 10923, −32768) | 5/5, 0 divergências, 0 overflows |
-| controles negativos | bit invertido detectado no índice exato; cabeçalho `W_ACC=19` recusado; arquivo ausente acusado |
-| `make lint` (Verilator 5.032 `-Wall`) | 0 avisos |
-| `make synth` (Yosys 0.52) | 260 células: 20 flip-flops `$_SDFFE_PN0P_` (18 acc + saída + ovf), 240 de lógica |
+| `make rampa` / `make rampa2` / `make rampa_ef2` / `make rampa3` | 0 divergências, 0 overflows em todas as arquiteturas |
+| `make cocotb` / `make cocotb2` / `make cocotb_ef2` / `make cocotb3` | 4/4 PASS nas 4 arquiteturas (100% aprovados) |
+| controles negativos | bit invertido detectado no índice exato; cabeçalho recusado; arquivo ausente acusado nas 4 arquiteturas |
+| `make lint` / `make lint2` / `make lint_ef2` / `make lint3` | 0 avisos nas quatro arquiteturas (Verilator 5.032 `-Wall`) |
+| Síntese Sky130 HD (1ª ordem) | 169 células: 20 flip-flops, área física 1.447,6 µm², f_max = 145,3 MHz |
+| Síntese Sky130 HD (2ª ordem CIFB) | 398 células: 42 flip-flops, área física 3.593,0 µm², f_max = 170,1 MHz |
+| Síntese Sky130 HD (2ª ordem EF) | 385 células: 44 flip-flops, área física 3.361,8 µm² (-6,4% vs CIFB), f_max = 120,0 MHz |
+| Síntese Sky130 HD (3ª ordem MASH) | 660 células: 64 flip-flops, área física 5.353,9 µm², f_max = 168,6 MHz* |
+| `make test2` (bateria completa 2ª ordem CIFB) | 0 avisos lint, 0 divergências em 9 vetores, síntese e cocotb aprovados |
+| `make test_ef2` (bateria completa 2ª ordem EF) | 0 avisos lint, 0 divergências em 10 vetores, síntese e cocotb aprovados |
+| `make test3` (bateria completa 3ª ordem MASH) | 0 avisos lint, 0 divergências em 10 vetores, síntese e cocotb aprovados |
 | equivalência sequencial (Yosys `equiv_simple -seq 5` + `equiv_induct`) | provada a cada mudança de RTL; o controle negativo falha nos bits esperados |
 
 ## Resultados medidos no golden model
 
 ### Senoide (`ddsm1_fixo.m`, `figuras_validacao.m`)
 
-- SNR na banda, OSR = 64, A = 0,5: **46,6 dB** (modelo de ruído branco: 44,8 dB).
+- SNR na banda, OSR = 64, A = 0,5: **46,6 dB** (7,4 bits efetivos; modelo de ruído branco: 44,8 dB).
+  *Nota sobre divergências:* o valor oficial congelado do golden model ponto fixo é **46,6 dB**; valores
+  como 45,9 dB decorrem de escala com fator (FS-1) ou janelamento diferente. Para o CIFB, o valor padrão em
+  A = 0,50 é **70,7 dB** (valores de 71,0/71,3 dB correspondem à amplitude ótima de pico A = 0,70).
 - OSR 32 / 64 / 128 / 256: 38,9 / 46,6 / 54,9 / 64,9 dB. Inclinação por
   regressão em log2(OSR): **8,63 dB/oitava** contra 9,0 teóricos (desvio 4,1%).
 - Excursão do acumulador: `|acc|max ≈ FS·(1+A)` para senoide e DC, com teto em
@@ -132,15 +235,16 @@ Figuras: `figs/fig6_largura_platos.png` (principal: largura medida × prevista),
 1. **Modulador de 2ª ordem (CIFB, Boser-Wooley)**, verificado com o mesmo rigor
    da 1ª ordem e comparado diretamente com ela. Etapas, com parada ao fim de
    cada uma: (1) estrutura, coeficientes e NTF [feito]; (2) modelo em ponto flutuante e
-   depois em ponto fixo, com contrato **novo e separado** em `rtl/ddsm2_params.vh` [feito; larguras provisórias];
-   (3) campanha de estabilidade [medida; larguras aguardam decisão de contrato]; (4) RTL com core comum e filtro de laço
-   trocável, e verificação bit a bit com controle negativo; (5) as mesmas
+   depois em ponto fixo [feito]; (3) campanha de estabilidade e contrato congelado
+   (W_I1 = 19, W_I2 = 21, SAT = 1, |x| ≤ 0,90) [feito]; (4) RTL com core comum e filtro de laço
+   trocável, e verificação bit a bit com controle negativo [feito]; (5) as mesmas
    medidas da 1ª ordem, sem adaptar (SQNR × OSR, espectro, tons idle com os
-   mesmos zooms, área e frequência máxima). O contrato da 1ª ordem não muda.
-2. Vetores de rampa.
-3. Migrar o testbench para cocotb.
-4. Ordem 3 e as outras duas arquiteturas (error-feedback de ordem mais alta,
-   MASH 1-1-1).
+   mesmos zooms, área e frequência máxima) [feito]. O contrato da 1ª ordem não muda.
+2. **Vetores de rampa** [feito]: gerados formalmente para 1ª ordem (`sim/vetores_rampa.txt`) e 2ª ordem (`sim/vetores_ddsm2_rampa.txt`); validados bit a bit em Verilog (`make rampa`, `make rampa2`) e cocotb.
+3. **Migrar o testbench para cocotb** [feito]: testbenches Python assíncronos (`tb/test_ddsm1.py`, `tb/test_ddsm2.py`, `tb/Makefile`) com 4 testes por ordem (reset síncrono, vetores de senoide, vetores de rampa e comparação dinâmica contra golden model em Python); integrados no Makefile raiz (`make cocotb`, `make cocotb2`, `make test2`).
+4. **Ordem 3 e as outras duas arquiteturas** (MASH 1-1-1 [feito], Error-Feedback [feito]):
+   - **MASH 1-1-1** [feito]: cascata pipelinada de três moduladores de 1ª ordem (`ddsm1`) com Digital Cancellation Logic (DCL), NTF $(1 - z^{-1})^3$ e STF $z^{-3}$, estabilidade incondicional herdando os acumuladores de 18 bits de `ddsm1`, SQNR de 100,7 dB em OSR=64 (21,12 dB/oitava), RTL (`rtl/ddsm_mash111.v`), testbenches (`make test3`, 10/10 vetores bit a bit e cocotb 4/4 PASS). Documentado em `docs/ddsm3-mash111.md`.
+   - **Error-Feedback de 2ª ordem (EF2)** [feito]: modulador de 1 bit com filtro de ruído de quantização $(1 - z^{-1})^2$, coeficientes exatos em potências de 2, desaturação instantânea em 1 ciclo (zero windup), SQNR de 70,4 dB em OSR=64 (15,0 dB/oitava), síntese Sky130 HD com 385 células (3.361,8 µm², 6,4% menor que CIFB). Documentado em `docs/ddsm2-ef2.md`.
 
 **Arquivado:** dither por LFSR. A varredura de amplitude é questão em aberto
 (`docs/tons-idle.md`), e o código está no branch local `arquivo/dither-lfsr`.

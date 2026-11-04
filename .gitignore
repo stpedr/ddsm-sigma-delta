@@ -1,3 +1,13 @@
 sim/sim
+sim/sim2
+sim/sim3
+sim/sim_ef2
+sim/sim_mash
 sim/*.vcd
 *.hex
+tb/sim_build/
+tb/sim_build_*
+tb/__pycache__/
+tb/results.xml
+model/octave-workspace
+

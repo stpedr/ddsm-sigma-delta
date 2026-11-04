@@ -13,7 +13,8 @@ tb/      testbench de comparação bit a bit (lê sim/vetores_*.txt)
 model/   golden model (ponto flutuante e ponto fixo), varreduras e figuras
 sim/     vetores de referência gerados pelo golden model (versionados)
 figs/    figuras e dados das medidas
-docs/    registros técnicos (tons-idle.md, ddsm2-cifb.md)
+docs/    registros técnicos (tons-idle.md, ddsm2-cifb.md, ddsm2-ef2.md, ddsm3-mash111.md)
+results/ caracterizacao.yml (FONTE ÚNICA DE VERDADE para métricas consolidadas)
 env/     ambiente do golden model sem MATLAB (Dockerfile, init do Octave)
 ```
 
@@ -65,3 +66,8 @@ bata com `rtl/ddsm1_params.vh`.
 
 Ver `CLAUDE.md`. Os parâmetros estão congelados: alterá-los invalida os vetores
 de referência, que precisam ser regerados.
+
+## Caracterização e Métricas Consolidadas
+
+A fonte única da verdade para todas as métricas físicas e de desempenho das 4 arquiteturas exploradas (`ddsm1`, `ddsm2` CIFB, `ddsm_ef2`, `ddsm_mash111`) está formalmente centralizada em:
+- `results/caracterizacao.yml` (SQNR, ENOB, células Sky130 HD, área em µm², $f_{max}$, potência, condições exatas e scripts reprodutíveis).

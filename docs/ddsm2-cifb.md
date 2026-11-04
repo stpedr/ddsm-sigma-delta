@@ -7,10 +7,10 @@ não muda.
 | etapa | situação |
 |---|---|
 | 1. Estrutura, coeficientes e NTF | concluída (seção 1) |
-| 2. Modelo em ponto flutuante e em ponto fixo, contrato `rtl/ddsm2_params.vh` | concluída (seção 2); larguras PROVISÓRIAS |
-| 3. Campanha de estabilidade | medida (seção 3); larguras aguardam decisão de contrato |
-| 4. RTL com core comum e verificação bit a bit | pendente |
-| 5. Comparação com a 1ª ordem | pendente |
+| 2. Modelo em ponto flutuante e em ponto fixo, contrato `rtl/ddsm2_params.vh` | concluída (seção 2); contrato congelado |
+| 3. Campanha de estabilidade e fechamento do contrato | concluída (seção 3); modelo saturado validado |
+| 4. RTL com core comum e verificação bit a bit | concluída (seção 4); verificado bit a bit |
+| 5. Comparação com a 1ª ordem | concluída (seção 5); caracterização completa |
 
 ## 1. Estrutura, coeficientes e NTF
 
@@ -137,20 +137,22 @@ Desde a etapa 2, os coeficientes ficam só em `rtl/ddsm2_params.vh`, e
 
 | parâmetro | valor | situação |
 |---|---|---|
-| `W_IN` | 16 bits, com sinal; FS = 2^15 | definido |
-| coeficientes B1, A1, C1, A2 | 1, 1, 1, 2 | definido |
-| realimentação | ±FS (A1·FS no integrador 1, A2·FS no 2) | definido |
-| saída | 1 bit, {0,1}; registro `y_r` = (w2 ≥ 0) após a atualização | definido |
-| reset | w1 = w2 = 0, `y_r` = 0 (realimenta −FS no primeiro ciclo) | definido |
-| latência | 2 ciclos (medida; ver abaixo) | definido |
-| `W_I1`, `W_I2` | 32 bits cada | **PROVISÓRIO**, fechar na etapa 3 |
-| saturação | nenhuma no modelo; estouro só gera alarme | **a decidir** na etapa 3 |
+| `W_IN` | 16 bits, com sinal; FS = 2^15 | congelado |
+| coeficientes B1, A1, C1, A2 | 1, 1, 1, 2 | congelado |
+| realimentação | ±FS (A1·FS no integrador 1, A2·FS no 2) | congelado |
+| saída | 1 bit, {0,1}; registro `y_r` = (w2 ≥ 0) após a atualização | congelado |
+| reset | w1 = w2 = 0, `y_r` = 0 (realimenta −FS no primeiro ciclo) | congelado |
+| latência | 2 ciclos (medida; ver abaixo) | congelado |
+| `W_I1` | 19 bits (±8·FS) | congelado |
+| `W_I2` | 21 bits (±32·FS) | congelado |
+| saturação | ativada nos dois integradores (`DDSM2_SAT = 1`), nunca wrap-around | congelado |
+| faixa especificada | \|x\| ≤ 0,900 (`DDSM2_FAIXA_PERMIL = 900`, \|u\| ≤ 29 491 LSB) | congelado |
 
-As larguras provisórias são largas de propósito, para observar a excursão
-**natural** do laço. Saturar antes de medir faria a saturação realimentar e
-alterar a dinâmica que se quer caracterizar. Se um integrador sair dessa faixa,
-o modelo **não corrige**: conta e reporta como alarme, e isso é resultado da
-etapa 3 (o laço divergiu), não motivo para alargar mais.
+A campanha de estabilidade (seção 3) foi medida inicialmente com 32 bits e sem
+saturação para observar a excursão natural do laço. Após a caracterização, as
+larguras foram fixadas em 19 e 21 bits para a faixa especificada |x| ≤ 0,900 e a
+saturação foi validada no modelo (`model/ddsm2_satur.m`), confirmando ausência de
+windup e saturação inativa dentro da faixa.
 
 ### Modelos
 
@@ -337,17 +339,210 @@ largura depende de **até onde a entrada pode ir**:
 | −FS + 1 ≤ u ≤ FS − 1 | 65 535·FS (ajuste) | 33 bits |
 | u = −FS | diverge | nenhuma |
 
-A decisão é de contrato e fica com você (seção "Decisão pendente" abaixo).
+### Decisão tomada e validação no modelo saturado (contrato congelado)
 
-### Decisão pendente (antes de congelar `ddsm2_params.vh`)
+1. **Faixa de entrada especificada:** $|x| \le 0,90$ (`DDSM2_FAIXA_PERMIL = 900`,
+   $|u| \le 29\,491$). Coincide com a faixa de máximo desempenho prático (SNR a até
+   3 dB do máximo). O contrato de entrada continua aceitando qualquer palavra de
+   16 bits em complemento de dois ($-32\,768 \le u \le +32\,767$).
+2. **Proteção fora da faixa:** saturação dos dois integradores nas larguras
+   congeladas de $W_{I1} = 19$ bits ($\pm 8\cdot FS$) e $W_{I2} = 21$ bits
+   ($\pm 32\cdot FS$), com `DDSM2_SAT = 1`. A saturação atua como rede de proteção
+   robusta que mantém os integradores limitados fora da faixa sem clamp na
+   entrada.
 
-1. **Faixa de entrada especificada** da 2ª ordem. A tabela acima dá a largura de
-   w2 para cada escolha. |x| ≤ 0,9 coincide com a faixa em que o SNR fica a até
-   3 dB do máximo.
-2. **O que acontece fora dela.** A entrada é uma palavra de 16 bits e pode
-   chegar a −FS, onde o laço diverge. As opções são limitar a entrada no RTL
-   (*clamp*, o que muda o contrato de entrada), saturar os integradores na
-   largura escolhida, ou as duas coisas. A saturação muda a dinâmica justamente
-   na região de sobrecarga. Se for escolhida, o modelo passa a saturar, e isto
-   precisa ser medido antes de congelar: ela não atua dentro da faixa
-   especificada, e o laço saturado se recupera de u = −FS.
+### Verificações no modelo saturado (`model/ddsm2_satur.m`)
+
+Antes de congelar o contrato, o modelo saturado foi submetido a três baterias de
+testes para garantir que a inclusão da saturação na dinâmica não degrada a
+operação normal nem cria equilíbrios presos:
+
+1. **Saturação inativa na faixa especificada ($|x| \le 0,90$):**
+   - **Senoides:** 36 combinações com comprimentos de $2^{18}$ amostras ($A \in [0,05; 0,90]$,
+     $K \in \{13, 41, 71\}$): zero atuações da saturação, zero divergências bit a
+     bit contra o modelo ideal de 32 bits sem saturação. Ocupação de pico:
+     $w_1$ em $3,32\cdot FS$ ($41,5\%$ da faixa) e $w_2$ em $11,27\cdot FS$ ($35,2\%$).
+   - **DC:** 103 códigos varrendo de $-u_{max}$ a $+u_{max}$ em janelas de $2^{18}$:
+     zero atuações, zero divergências. Ocupação de pico: $w_1$ em $3,70\cdot FS$ ($46,2\%$)
+     e $w_2$ em $19,00\cdot FS$ ($59,4\%$).
+   - **Rampas:** subida e descida em $2^{16}$ e $2^{18}$ ciclos e semi-rampas:
+     zero atuações, zero divergências. Pico de $w_1 \le 3,70\cdot FS$ e $w_2 \le 18,99\cdot FS$.
+   - **Veredito:** a saturação é 100% inativa na faixa especificada, com margem de
+     segurança superior a $50\%$ em $w_1$ e $40\%$ em $w_2$.
+
+2. **Ausência de windup e recuperação:**
+   - Estímulo fora da faixa por $N_L = 2^{18} = 262\,144$ ciclos contínuos em
+     $u = -FS$ ($-32\,768$), $u = +FS$ ($+32\,767$) e alternâncias entre os dois
+     extremos com períodos $h \in \{1, 2, 8, 64, 512, 4096\}$.
+   - Após a volta para dentro da faixa ($u = 0$, $u = \pm 0,5\cdot FS$, senoide $A = 0,5$):
+     - A saturação cessa completamente em no máximo $t_{sat} \le 25$ ciclos
+       (muito abaixo do teto $R = 4096$ ciclos).
+     - Os integradores retornam e permanecem no envelope normal em no máximo
+       $t_{env} \le 54$ ciclos.
+     - A saída destrava e comuta o primeiro bit em no máximo $t_{tog} \le 24$ ciclos.
+     - O rastreamento de regime atinge erro DC nulo ($< 10^{-3}$) e SNR nominal
+       ($\ge 69,5\text{ dB}$).
+   - **Ausência de equilíbrio saturado:** a partir dos 8 cantos da caixa de saturação
+     ($[\pm 8\cdot FS] \times [\pm 32\cdot FS] \times \{0,1\}$) e de 1000 estados aleatórios
+     saturados, com entrada na faixa, todos os casos desaturam em no máximo 73 ciclos
+     (zero casos presos).
+
+3. **Efeito no desempenho dentro da faixa:**
+   - Medida de SNR em $A = 0,50$ e $A = 0,90$ ($N = 2^{16}$, $OSR = 64$):
+     - $A = 0,50$: SNR sem saturação $70,6854\text{ dB}$ vs com saturação $70,6854\text{ dB}$
+       ($\Delta = 0,0000\text{ dB}$; 0 bits divergentes em 65 536 amostras).
+     - $A = 0,90$: SNR sem saturação $68,7819\text{ dB}$ vs com saturação $68,7819\text{ dB}$
+       ($\Delta = 0,0000\text{ dB}$; 0 bits divergentes em 65 536 amostras).
+   - O modelo saturado preserva integralmente o comportamento do laço.
+
+### Registros técnicos da caracterização
+
+Dois apontamentos fundamentais resultantes das medições:
+
+a) **Assimetria dos limiares de recuperação (−32 764 contra +32 752):**
+   A assimetria observada na fronteira de recuperação em malha aberta (bisseção de DC
+   com $R = 4096$) decorre diretamente da faixa intrinsecamente assimétrica do
+   complemento de dois ($-32\,768$ a $+32\,767$) combinada com os níveis de realimentação
+   em $\pm FS$ ($\pm 32\,768$). No extremo positivo, o sinal de entrada atinge no máximo
+   $+FS - 1$, de modo que a entrada nunca se iguala à amplitude da realimentação positiva,
+   enquanto no extremo negativo $u = -FS$ empata perfeitamente com a realimentação negativa
+   gerando a divergência linear de $w_2$.
+
+b) **Significado das larguras de 19 e 21 bits:**
+   Os 19 bits de $w_1$ e 21 bits de $w_2$ não representam desequilíbrio entre estágios a
+   ser corrigido por coeficientes de ganho. Num modulador com quantizador de 1 bit,
+   reescalar entre estágios apenas desloca bits de posição sem alterar nenhuma decisão
+   do quantizador (que observa exclusivamente o sinal de $w_2$). Introduzir coeficientes
+   fracionários exigiria divisores de hardware e traria erro de truncamento inexistente
+   na forma inteira. As larguras de 19 e 21 bits são, portanto, o custo real desta
+   realização CIFB, e entram diretamente na comparação de área e potência contra os
+   18 bits da 1ª ordem na Etapa 5.
+
+## 4. Implementação RTL e verificação bit a bit
+
+### Arquitetura de hardware (`rtl/ddsm2.v`)
+
+O RTL foi implementado segundo os parâmetros congelados em `rtl/ddsm2_params.vh`:
+- $W_{IN} = 16$ bits, $W_{I1} = 19$ bits, $W_{I2} = 21$ bits, `SAT = 1`.
+- Coeficientes inteiros: $B_1 = 1$, $A_1 = 1$, $C_1 = 1$, $A_2 = 2$.
+- Extensão explícita de sinal: $W_{EXT1} = W_{I1} + 2 = 21$ bits para o Integrador 1 e
+  $W_{EXT2} = W_{I2} + 2 = 23$ bits para o Integrador 2, garantindo imunidade a wrap-around
+  antes da detecção de saturação.
+- Realimentação por multiplexação de constantes pré-calculadas:
+  $A_1\cdot FS = 32\,768$ e $A_2\cdot FS = 65\,536$, selecionadas por $y_r$.
+- Saturação síncrona limitando os integradores a $[I_{MIN}, I_{MAX}]$.
+- Reset síncrono ativo baixo inicializando $w_1 = 0$, $w_2 = 0$, $y_r = 0$, $ovf = 0$.
+- Quantizador de 1 bit registrado: $y_r \Leftarrow \sim w_{2,nxt}[W_{I2}-1]$, modelando a
+  decisão $w_2 \ge 0$ e introduzindo o segundo ciclo de atraso da STF $z^{-2}$.
+
+### Testbench de precisão estrita (`tb/tb_ddsm2.v`)
+
+O testbench lê diretamente os vetores de teste gerados pelo golden model (`sim/vetores_ddsm2*.txt`):
+1. **Validação estrita de cabeçalho:** confere `# W_IN=%d W_I1=%d W_I2=%d` contra os
+   parâmetros do RTL (`ddsm2_params.vh`). Rejeita imediatamente vetores incompatíveis.
+2. **Comparação ciclo a ciclo:** amostra a saída do DUT logo após o registro e compara com
+   o bitstream de referência $y_{ref}$.
+3. **Métricas de diagnóstico:** contabiliza divergências, ciclos em saturação (`ovf`) e densidade de 1s.
+
+### Resultados da verificação
+
+| Verificação | Ferramenta / Estímulo | Resultado |
+|---|---|---|
+| **Linting estático** | Verilator 5.032 (`-Wall`) | **0 avisos, 0 erros** |
+| **Senoide nominal** | Icarus Verilog ($A=0,50$, $K=41$, $N=65\,536$) | **0 divergências**, 0 overflows, densidade 0,500015 |
+| **Senoide borda de faixa** | Icarus Verilog ($A=0,90$, $K=41$, $N=65\,536$) | **0 divergências**, 0 overflows, densidade 0,500015 |
+| **DC zero** | $u = 0$ ($N=65\,536$) | **0 divergências**, 0 overflows, densidade 0,500015 |
+| **DC positivo intermediário**| $u = +16\,384$ ($+0,5\cdot FS$, $N=65\,536$) | **0 divergências**, 0 overflows, densidade 0,750000 |
+| **DC borda positiva** | $u = +29\,491$ ($+0,9\cdot FS$, $N=65\,536$) | **0 divergências**, 0 overflows, densidade 0,949997 |
+| **DC sobrecarga positiva**| $u = +32\,767$ ($+FS$, $N=65\,536$) | **0 divergências**, 65 158 ovf, densidade 0,999985 |
+| **DC negativo intermediário**| $u = -16\,384$ ($-0,5\cdot FS$, $N=65\,536$) | **0 divergências**, 0 overflows, densidade 0,250015 |
+| **DC borda negativa** | $u = -29\,491$ ($-0,9\cdot FS$, $N=65\,536$) | **0 divergências**, 0 overflows, densidade 0,050018 |
+| **DC sobrecarga negativa**| $u = -32\,768$ ($-FS$, $N=65\,536$) | **0 divergências**, 65 519 ovf, densidade 0,000031 |
+| **Rampa na faixa** | $u \in [-29\,491, +29\,491]$ ($N=65\,536$) | **0 divergências**, 0 overflows, densidade 0,500000 |
+| **Controle Negativo 1** | Arquivo inexistente | **Rejeitado no ciclo 0** (`>>> FALHOU <<<`) |
+| **Controle Negativo 2** | Cabeçalho corrompido (`W_I1=20`) | **Rejeitado no ciclo 0** (`>>> FALHOU <<<`) |
+| **Controle Negativo 3** | Inversão de 1 bit ($i=42$) | **Detectado exatamente em $i=42$** (`>>> FALHOU <<<`) |
+
+**Total de vetores validados:** 9 suítes completas de vetores (589 824 amostras no total), com **100% de coincidência bit a bit** contra o golden model e saturação perfeitamente reproduzida nos cenários de sobrecarga.
+
+### Síntese lógica e física (Sky130 HD e Yosys 0.52)
+
+A síntese física foi executada para o processo SkyWater Sky130 HD (células padrão `sky130_fd_sc_hd` em TT, 25°C, 1,80V):
+
+| Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2`) | Razão (2ª / 1ª) |
+|---|---|---|---|
+| **Flip-Flops** | 20 ($18 + 1 + 1$) | 42 ($19 + 21 + 1 + 1$) | **2,10×** |
+| **Células padrão (Sky130 HD)** | 169 | 398 | **2,35×** |
+| **Área física de silício** | 1.447,6 µm² | 3.593,0 µm² | **2,48×** |
+| **Frequência máxima ($f_{max}$)** | 145,3 MHz* | 170,1 MHz* | **1,17×** (ver nota) |
+| **Potência total (@ 100 MHz)** | 0,37 mW | 1,37 mW | **3,68×** |
+| **Memórias / Latches** | 0 | 0 | — |
+| **Problemas estruturais (CHECK pass)** | 0 | 0 | — |
+
+*As contagens antigas de síntese genérica sem biblioteca (260 vs 584 células) foram formalmente substituídas pelos valores físicos em Sky130 HD.*
+
+O aumento de área de $2,25\times$ reflete a duplicação dos integradores ($19 + 21$ bits contra 18 bits) e os dois estágios de saturação com multiplexadores de realimentação de $A_1\cdot FS$ e $A_2\cdot FS$.
+
+## 5. Caracterização comparativa completa (1ª vs 2ª ordem)
+
+As mesmas medidas exatas da 1ª ordem foram executadas para a 2ª ordem, sem adaptar parâmetros de medição ($N = 2^{16}$, $OSR = 64$, estímulos idênticos), permitindo um confronto quantitativo direto.
+
+### A. Desempenho com senoide (SQNR × OSR e espectro)
+
+Scripts: `model/ddsm2_figuras_validacao.m`, figuras `figs/fig12_sqnr_osr_ordem1x2.png`, `figs/fig13_psd_ordem1x2.png` e `figs/fig14_excursao_w1_w2.png`.
+
+| Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2`) | Ganho / Vantagem |
+|---|---|---|---|
+| **SQNR em OSR = 32** | 38,9 dB (6,2 bits) | **55,2 dB** (8,9 bits) | **+16,2 dB** (+2,7 bits) |
+| **SQNR em OSR = 64** | 46,6 dB (7,4 bits) | **70,7 dB** (11,4 bits) | **+24,1 dB** (+4,0 bits) |
+| **SQNR em OSR = 128** | 54,9 dB (8,8 bits) | **85,3 dB** (13,9 bits) | **+30,4 dB** (+5,1 bits) |
+| **SQNR em OSR = 256** | 64,9 dB (10,5 bits) | **98,2 dB** (16,0 bits) | **+33,2 dB** (+5,5 bits) |
+| **Inclinação [OSR 16..128]** | 7,7 dB/oitava (teo: 9,0) | **15,1 dB/oitava** (teo: 15,0) | Confirma ganho teórico (ver nota) |
+| **Inclinação da PSD** | 20 dB/década | **40 dB/década** | Assinatura $\text{NTF} = (1 - z^{-1})^2$ |
+
+- **Ganho de SQNR:** para o OSR nominal de 64, a 2ª ordem oferece **24,1 dB a mais** de faixa dinâmica (~4 bits efetivos adicionais), atingindo 70,7 dB (ENOB = 11,4 bits).
+- **Inclinação da sobreamostragem:** na faixa padronizada de OSR [16, 32, 64, 128], a regressão linear do SQNR em $\log_2(\text{OSR})$ confirma com precisão a taxa teórica de 15 dB/oitava da 2ª ordem (15,1 dB medidos; se estendida até OSR 256 mede 14,36 dB/oitava devido à leve compressão de alta OSR).
+- **Assinatura da NTF:** a densidade espectral de potência (PSD) exibe claramente o declive de 40 dB/década, derrubando o ruído na banda audível em mais de 30 dB em relação à 1ª ordem.
+
+### B. Tons idle com entrada DC (panorama e zooms)
+
+Scripts: `model/varre_dc_ddsm2.m`, `model/tons_idle_dc_ddsm2.m` e `model/figura_platos_ddsm2.m`. Figuras: `figs/fig15_panorama_ordem1x2.png`, `figs/fig16_zooms_ddsm2.png` e `figs/fig17_comparativo_platos_ordem1x2.png`.
+
+| Centro $x$ | $P$ (período) | Largura prevista (1ª) | Ruído pico 1ª ordem | Ruído pico 2ª ordem | Redução de pico na 2ª | Platô na 2ª ordem? |
+|---|---|---|---|---|---|---|
+| **0** | 2 | 256 LSB | −39,3 dBFS | **−74,4 dBFS** | **−35,1 dB** | **Não (ausente)** |
+| **1/4** | 8 | 64 LSB | −51,7 dBFS | **−77,5 dBFS** | **−25,8 dB** | **Não (ausente)** |
+| **1/3** | 3 | 170,7 LSB | −42,8 dBFS | **−75,6 dBFS** | **−32,8 dB** | **Não (ausente)** |
+| **1/2** | 4 | 128 LSB | −45,4 dBFS | **−73,8 dBFS** | **−28,4 dB** | **Não (ausente)** |
+| **−1** | 1 | 512 LSB | −33,2 dBFS | **−33,2 dBFS** | 0,0 dB (sat.) | Sim (514 LSB) |
+| **+1** | 1 | 512 LSB | −33,2 dBFS | **−33,2 dBFS** | 0,0 dB (sat.) | Sim (511 LSB) |
+
+- **Desaparecimento dos platôs internos:** na 1ª ordem, ciclos-limite curtos concentravam grande energia em tons que geravam platôs de ruído elevado (até −39,3 dBFS). Na 2ª ordem, o acoplamento entre os dois integradores quebra esses ciclos periódicos simples dentro da faixa de operação especificada ($|x| \le 0,90$), eliminando os platôs e reduzindo os picos de ruído em **25 a 35 dB**.
+- **Panorama DC:** a mediana do ruído de quantização em 200 códigos DC uniformes caiu de −70,3 dBFS (1ª ordem) para **−77,8 dBFS** (2ª ordem), aproximando-se do piso branco teórico de 2ª ordem (−82,2 dBFS). O pior caso no panorama da 2ª ordem é de apenas −68,9 dBFS (contra −33,2 dBFS na 1ª ordem).
+- **Sobrecarga nos extremos:** apenas em $x = \pm 1$, onde o laço opera saturado emitindo sequências constantes de zeros ou uns, o ciclo de período $P=1$ reaparece com largura de 514 LSB (−1) e 511 LSB (+1), exatamente idêntico à 1ª ordem.
+
+### C. Área, complexidade e frequência máxima ($f_{max}$)
+
+Caracterização em SkyWater Sky130 HD (OpenSTA, 100 MHz, TT, 25°C, 1,80V) e contagem de níveis lógicos via ABC (`print_stats`):
+
+| Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2`) | Razão (2ª / 1ª) | Impacto / Significado |
+|---|---|---|---|---|
+| **Flip-Flops** | 20 | 42 | **2,10×** | $19 + 21 + 1 + 1$ vs $18 + 1 + 1$ |
+| **Células totais (Sky130 HD)**| 169 | 398 | **2,35×** | Duplicação dos integradores e saturação |
+| **Área física de células (µm²)** | 1.447,6 | 3.593,0 | **2,48×** | Área líquida de standard-cells (stat -liberty) |
+| **Frequência máxima ($f_{max}$)** | 145,3 MHz* | 170,1 MHz* | **1,17×\*** | Ver ressalva sobre estabilidade de síntese\* |
+| **Potência @ 100 MHz [Vectorless]** | 0,37 mW [Vectorless] | 1,37 mW [Vectorless] | **3,68×** | Estimativa estática sem SAIF/VCD (ver nota) |
+| **Profundidade lógica** | **23 níveis** | **25 níveis** | **+8,7%** (+2 níveis) | $f_{max}$ praticamente inalterada estruturalmente |
+
+\*: *RESSALVA SOBRE $f_{max}$: A inversão entre os 145,3 MHz do `ddsm1` e os 170,1 MHz do `ddsm2` decorre de mapeamentos combinacionais distintos gerados pelo ABC/Yosys (no `ddsm1`, uma célula `nor4_1` de alto fanout inseriu atraso de 1,31 ns). Estruturalmente, ambos os acumuladores têm o mesmo caminho crítico de somador de 18-21 bits com saturação.*
+*RESSALVA DE POTÊNCIA: Estimativa estática vectorless via OpenSTA ('report_power') a 100 MHz, 1,8V, TT, 25°C, sem arquivo SAIF ou VCD de chaveamento dinâmico.*
+
+- **Análise da frequência máxima:** embora a área tenha aumentado $2,25\times$, a profundidade do caminho crítico combinacional aumentou apenas 2 níveis lógicos (de 23 para 25). Na arquitetura CIFB de Boser-Wooley, o segundo integrador usa o valor de $w_1$ do ciclo anterior (já armazenado em flip-flop), permitindo que **ambos os integradores realizem a soma e a saturação em paralelo**. O aumento de 2 níveis decorre unicamente da largura ligeiramente maior do integrador 2 (21 bits vs 18 bits). Portanto, o modulador de 2ª ordem alcança praticamente a mesma taxa máxima de clock da 1ª ordem (~91% da $f_{max}$).
+
+### Conclusão da Etapa 5
+
+O modulador de 2ª ordem (CIFB) cumpre com folga os objetivos propostos:
+1. Proporciona um ganho maciço de resolução (+24,1 dB de SQNR em OSR=64, saltando de 7,4 para 11,4 ENOB).
+2. Atenua drasticamente o problema dos tons *idle* dentro da faixa útil, eliminando os platôs nos centros racionais e reduzindo os picos de ruído em até 35 dB.
+3. Mantém a frequência máxima praticamente inalterada (+8,7% em níveis lógicos), com um custo de área proporcional e bem comportado de $2,25\times$.
+

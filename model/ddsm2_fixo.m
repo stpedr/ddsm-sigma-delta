@@ -28,8 +28,8 @@ n   = 0:N-1;
 
 Pn_teo = pi^4 / (15 * OSR^5);       % modelo de ruido branco, 2a ordem
 fprintf('--- DDSM 2a ordem (CIFB, Boser-Wooley) ---\n');
-fprintf('W_IN = %d | B1 A1 C1 A2 = %d %d %d %d | W_I1 W_I2 = %d %d (PROVISORIO)\n', ...
-        P.W_IN, P.B1, P.A1, P.C1, P.A2, P.W_I1, P.W_I2);
+fprintf('W_IN = %d | B1 A1 C1 A2 = %d %d %d %d | W_I1 W_I2 = %d %d | SAT = %d\n', ...
+        P.W_IN, P.B1, P.A1, P.C1, P.A2, P.W_I1, P.W_I2, P.SAT);
 
 %% A. ponto flutuante, entrada nao quantizada
 x  = A * sin(2*pi*K*n/N);
@@ -49,9 +49,12 @@ nd = sum(y ~= yq);
 fprintf('\n[B] ponto fixo (forma inteira) x ponto flutuante (ganhos 0,5), entrada quantizada\n');
 fprintf('  divergencias: %d de %d  -> %s\n', nd, N, ifelse_ok(nd == 0));
 
-%% C. SNR do ponto fixo
+%% C. SNR do ponto fixo e gravacao de vetores
 snr_fixo = snr_banda(2*y - 1, N, K, OSR);
 fprintf('\n[C] ponto fixo: SNR = %.1f dB | densidade de 1s = %.6f\n', snr_fixo, mean(y));
+arq_vet = fullfile(fileparts(mfilename('fullpath')), '..', 'sim', 'vetores_ddsm2.txt');
+grava_vetores(arq_vet, u, y, P, sprintf('OSR=%d A=%.2f K=%d', OSR, A, K));
+fprintf('  vetores gravados em sim/vetores_ddsm2.txt (%d linhas)\n', N);
 
 %% D. latencia pela fase do tom: atraso em amostras do indice do modelo
 %  (1a ordem: y(i) responde a u(i); o RTL acrescenta 1 ciclo de registro)
@@ -76,14 +79,15 @@ fprintf('  w1: [%d, %d]  = [%.2f, %.2f] x FS   -> %d bits com sinal\n', ex.w1, e
 fprintf('  w2: [%d, %d]  = [%.2f, %.2f] x FS   -> %d bits com sinal\n', ex.w2, ex.w2/FS, ...
         bits_com_sinal(ex.w2));
 if al.primeiro == 0
-    fprintf('  alarme: nenhum (larguras provisorias %d/%d bits)\n', P.W_I1, P.W_I2);
+    fprintf('  eventos de faixa: nenhum (larguras %d/%d bits, SAT = %d)\n', P.W_I1, P.W_I2, P.SAT);
 else
-    fprintf('  *** ALARME: w1 fora da faixa em %d ciclos, w2 em %d; primeiro em i = %d ***\n', ...
-            al.n1, al.n2, al.primeiro);
+    fprintf('  *** EVENTOS DE FAIXA (SAT = %d): w1 em %d ciclos, w2 em %d; primeiro em i = %d ***\n', ...
+            P.SAT, al.n1, al.n2, al.primeiro);
 end
 
 %% F. controle negativo do alarme
 Pt = P; Pt.W_I1 = P.W_IN; Pt.W_I2 = P.W_IN;     % +/-FS: estreito de proposito
+Pt.SAT = 0;                                       % alarme puro, sem saturacao
 [yt, ~, alt] = ddsm2(u, Pt);
 fprintf('\n[F] controle do alarme com larguras de %d bits (de proposito estreitas)\n', P.W_IN);
 fprintf('  alarme: w1 %d ciclos, w2 %d ciclos, primeiro em i = %d -> disparou: %s\n', ...
