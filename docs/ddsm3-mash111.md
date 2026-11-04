@@ -139,17 +139,22 @@ Como cada estágio é um modulador de 1ª ordem autônomo, sua estabilidade é a
 
 ### A. Desempenho com Senoide (SQNR × OSR e Espectro)
 
-| Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2` CIFB) | 3ª Ordem (MASH 1-1-1) | Ganho MASH vs 1ª | Ganho MASH vs 2ª |
-|---|---|---|---|---|---|
-| **SQNR em OSR = 16** | 30,2 dB (4,7 bits) | 40,8 dB (6,5 bits) | **58,5 dB (9,4 bits)** | **+28,3 dB** (+4,7 bits) | **+17,7 dB** (+2,9 bits) |
-| **SQNR em OSR = 32** | 38,9 dB (6,2 bits) | 55,2 dB (8,9 bits) | **79,7 dB (12,9 bits)** | **+40,8 dB** (+6,7 bits) | **+24,5 dB** (+4,0 bits) |
-| **SQNR em OSR = 64** | 46,6 dB (7,4 bits) | 70,7 dB (11,4 bits) | **100,7 dB (16,4 bits) [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação e filtragem para fora do bloco medido]** | **+54,1 dB** (+9,0 bits) | **+30,0 dB** (+5,0 bits) |
-| **SQNR em OSR = 128**| 54,9 dB (8,8 bits) | 85,3 dB (13,9 bits) | **110,2 dB (18,0 bits)**| **+55,3 dB** (+9,2 bits) | **+24,9 dB** (+4,1 bits) |
-| **Taxa de sobreamostragem [OSR 16..128]** | 7,7 dB/oitava | 15,1 dB/oitava | **17,7 dB/oitava** (21,1 em OSR 16..64) | — | — |
-| **Declive da PSD** | 20 dB/década | 40 dB/década | **60 dB/década** | — | — |
+Medições realizadas com janela Blackman-Harris de 4 termos ($-92\text{ dB}$ de atenuação nos lóbulos laterais, eliminando o vazamento espectral presente na janela de Hann):
+
+| Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2` CIFB) | 3ª Ordem (MASH 1-1-1, 16b) | 3ª Ordem (MASH, Float) | Ganho MASH 16b vs 1ª | Ganho MASH 16b vs 2ª |
+|---|---|---|---|---|---|---|
+| **SQNR em OSR = 16** | 31,8 dB (5,0 bits) | 40,0 dB (6,4 bits) | **58,2 dB (9,4 bits)** | 58,6 dB (9,4 bits) | **+26,4 dB** (+4,4 bits) | **+18,2 dB** (+3,0 bits) |
+| **SQNR em OSR = 32** | 39,0 dB (6,2 bits) | 55,1 dB (8,9 bits) | **80,1 dB (13,0 bits)**| 79,7 dB (12,9 bits) | **+41,1 dB** (+6,8 bits) | **+25,0 dB** (+4,1 bits) |
+| **SQNR em OSR = 64** | 46,6 dB (7,4 bits) | 70,7 dB (11,4 bits) | **100,1 dB (16,3 bits) [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação e filtragem para fora do bloco medido]** | 101,0 dB (16,5 bits) | **+53,5 dB** (+8,9 bits) | **+29,4 dB** (+4,9 bits) |
+| **SQNR em OSR = 128**| 55,0 dB (8,8 bits) | 85,4 dB (13,9 bits) | **112,2 dB (18,3 bits)\*\*** | 123,1 dB (20,2 bits) | **+57,2 dB** (+9,5 bits) | **+26,8 dB** (+4,4 bits) |
+| **SQNR em OSR = 256**| 64,9 dB (10,5 bits)| 98,2 dB (16,0 bits) | **116,0 dB (19,0 bits)\*\*** | 145,2 dB (23,8 bits) | **+51,1 dB** (+8,5 bits) | **+17,8 dB** (+3,0 bits) |
+| **Declive SQNR** | **8,9 dB/oit** [16..512] | **15,0 dB/oit** [16..512] | **21,0 dB/oit** [16..64] | **21,3 dB/oit** [16..256] | — | — |
+| **Declive da PSD** | 20 dB/década | 40 dB/década | **60 dB/década** | **60 dB/década** | — | — |
+
+\*\*: *Nota sobre o teto em OSR $\ge 128$ no hardware:* Como o modulador possui $\text{STF}(z) = z^{-3}$, o ruído de quantização não conformado da própria palavra de entrada digital de 16 bits ($W_{IN}=16$) passa diretamente para a saída, gerando um piso unshaped de $\sim 112\text{ dB}$ em OSR 128 e $\sim 116\text{ dB}$ em OSR 256 ($+3\text{ dB/oitava}$). Com estímulo contínuo ideal (Float), a NTF de 3ª ordem é estritamente linear até OSR 256, alcançando 145,2 dB com taxa de **21,3 dB/oitava**.
 
 Figuras geradas:
-- `figs/fig18_sqnr_ordem1x2x3.png`: Confronto do SQNR em função do OSR destacando a inclinação de 21,12 dB/oitava na faixa nominal.
+- `figs/fig18_sqnr_ordem1x2x3.png`: Confronto do SQNR em função do OSR destacando a inclinação de 21,1 dB/oitava na faixa nominal.
 - `figs/fig19_psd_ordem1x2x3.png`: Confronto da PSD comprovando as assinaturas espectrais de 20, 40 e 60 dB/década.
 
 ### B. Comportamento sob Entrada DC e Tons *Idle*
@@ -171,14 +176,14 @@ Figuras geradas:
 | **Velocidade ($f_{max}$)** | 145,3 MHz* | 170,1 MHz* | **168,6 MHz\*** | Ver ressalva técnica abaixo\* |
 | **Potência @ 100 MHz [Vectorless]** | 0,37 mW [Vectorless] | 1,37 mW [Vectorless] | **3,27 mW [Vectorless]** | OpenSTA vectorless (ver nota) |
 
-\*: *RESSALVA TÉCNICA SOBRE $f_{max}$: O valor de 168,6 MHz reportado para o MASH é superior aos 145,3 MHz da 1ª ordem isolada, embora o MASH contenha três estágios idênticos de 1ª ordem. Essa diferença decorre unicamente de mapeamento combinacional distinto pelo ABC/Yosys em execuções de síntese isoladas (no `ddsm1`, uma porta combinacional `nor4_1` com alto fanout inseriu atraso adicional). Portanto, a comparação de $f_{max}$ entre arquiteturas sintetizadas individualmente é instável.*
-*RESSALVA DE ÁREA: 5.353,9 µm² é a área líquida de standard-cells (stat -liberty). A estimativa preliminar de 5.992,4 µm² correspondia a core area com filler (~90% de utilização); a métrica foi padronizada como área líquida de células para todas as arquiteturas.*
+\*: *RESSALVA TÉCNICA SOBRE $f_{max}$: O valor de 168,6 MHz reportado para o MASH é superior aos 145,3 MHz da 1ª ordem isolada, embora o MASH contenha três estágios idênticos de 1ª ordem. Essa diferença decorre unicamente de mapeamento combinacional distinto pelo ABC/Yosys em execuções de síntese isoladas (no `ddsm1`, uma porta combinacional `nor4_1` com alto fanout inseriu atraso adicional de 1,31 ns). Portanto, a comparação de $f_{max}$ entre arquiteturas sintetizadas individualmente é instável.*  
+*RESSALVA DE ÁREA: 5.353,9 µm² é a área líquida de standard-cells (stat -liberty em Sky130 HD). O valor prévio de 5.992,4 µm² citado nos relatórios preliminares é de origem não rastreada nos logs e scripts do repositório, sendo formalmente descartado sem justificativa inventada. A métrica de área líquida de células é a única válida e padronizada para as quatro arquiteturas.*  
 *RESSALVA DE POTÊNCIA: Estimativa estática vectorless via OpenSTA ('report_power') a 100 MHz, 1,8V, TT, 25°C, sem arquivo SAIF ou VCD de chaveamento dinâmico.*
 
 ---
 
 ## 6. Conclusão
 O modulador MASH 1-1-1 atinge o ápice de desempenho da exploração comparativa:
-1. **Resolução de áudio profissional:** SQNR de 100,7 dB (16,4 bits efetivos) em OSR=64 com taxa de 21,12 dB/oitava.
+1. **Resolução de áudio profissional:** SQNR de 100,1 dB (16,3 bits efetivos) em OSR=64 com taxa de 21,0 dB/oitava na faixa linear do hardware e 21,3 dB/oitava com estímulo contínuo até OSR 256.
 2. **Estabilidade incondicional:** herda as garantias matemáticas da 1ª ordem em todos os estágios, aceitando qualquer entrada até o fundo de escala sem risco de instabilidade.
 3. **Máxima velocidade em silício:** a arquitetura pipelinada isola os caminhos críticos combinacionais em 18 bits paralelos, preservando a mesma frequência máxima de clock de um modulador de 1ª ordem.

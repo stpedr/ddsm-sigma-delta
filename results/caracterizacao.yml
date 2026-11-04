@@ -1,12 +1,13 @@
 # ==============================================================================
 # CARACTERIZAÇÃO CONSOLIDADA DOS MODULADORES SIGMA-DELTA DIGITAIS (DDSM)
-# Projeto CI Inovador — Tapeout UNIC-CASS (IEEE CASS) — SkyWater Sky130 HD
+# Prova de conceito em Verilog de 4 arquiteturas DDSM — SkyWater Sky130 HD
+# Layout sem tapeout obrigatório — Cronograma até 18/12/2026
 # FONTE ÚNICA DE VERDADE PARA MÉTRICAS DE DESEMPENHO E SÍNTESE
 # ==============================================================================
 
 metadata:
   projeto: "DDSM — Modulador Sigma-Delta Digital"
-  tapeout: "UNIC-CASS (IEEE CASS)"
+  enquadramento: "Prova de conceito em Verilog de quatro arquiteturas DDSM, caracterização comparativa em PDK aberto Sky130, layout sem tapeout obrigatório, cronograma até 18/12/2026."
   processo: "SkyWater Sky130 (sky130_fd_sc_hd)"
   condicao_corner: "TT (Typical-Typical), 25°C, 1.80V"
   arquivo_liberty: "sky130_fd_sc_hd__tt_025C_1v80.lib"
@@ -22,11 +23,11 @@ metadata:
     amostras_N: 65536 # 2^16 amostras
     ciclos_K: 41 # número inteiro e primo (amostragem coerente)
     osr_nominal: 64 # OverSampling Ratio
-    janelamento: "Hann normalizada por N*sum(w^2)"
-    exclusao_bins_tom: "+/- 3 bins em torno de K+1"
+    janelamento: "Blackman-Harris de 4 termos (-92 dB de lóbulos laterais, eliminando o vazamento espectral da janela de Hann)"
+    exclusao_bins_tom: "+/- 4 bins em torno de K+1"
     definicao_enob: "(SQNR - 1.76) / 6.02"
-    faixa_padronizada_inclinacao: "OSR in [16, 32, 64, 128]"
-  commit_referencia: "d2fb04b (e consolidacao das 4 arquiteturas)"
+    faixa_padronizada_inclinacao: "OSR in [16, 32, 64] para hardware RTL 16b; OSR [16..512] para ordens 1 e 2; OSR [16..256] para NTF do MASH"
+  commit_referencia: "f24f92f (consolidacao das 4 arquiteturas)"
 
 arquiteturas:
   # ----------------------------------------------------------------------------
@@ -42,10 +43,10 @@ arquiteturas:
     desempenho:
       sqnr_db: 46.6
       enob_bits: 7.4
-      nota_sqnr: "Valor padronizado e reprodutível no golden model ponto fixo congelado (ddsm1_fixo.m, figuras_validacao.m). A variação histórica de 45.9 dB decorre de escala FS-1 ou janelamento/métrica de bin diferente; 46.6 dB é o valor oficial congelado."
-      inclinacao_medida_db_oitava: 7.7
+      nota_sqnr: "Valor padronizado e reprodutível no golden model ponto fixo congelado (ddsm1_fixo.m, figuras_validacao.m). Medido com janela Blackman-Harris 4-termos (46.60 dB em OSR=64)."
+      inclinacao_medida_db_oitava: 8.9 # Na faixa ampla [16..512] converge para 8.86 dB/oit; na faixa [16..128] mede 7.7 dB/oit
       inclinacao_teorica_db_oitava: 9.0
-      faixa_inclinacao_osr: "[16, 32, 64, 128]"
+      faixa_inclinacao_osr: "[16..512]"
       declive_psd_db_decada: 20
     sintese_sky130:
       celulas_totais: 169
@@ -70,29 +71,31 @@ arquiteturas:
   ddsm2:
     nome: "DDSM 2ª Ordem CIFB (Boser-Wooley, Forma Inteira)"
     modulo_rtl: "rtl/ddsm2.v"
-    parametros_contrato: "rtl/ddsm2_params.vh (W_IN=16, W_I1=19, W_I2=21, SAT=1, FAIXA_PERMIL=900)"
+    parametros_contrato: "rtl/ddsm2_params.vh (W_IN=16, W_I1=19, W_I2=21, SAT=1)"
     saida: "1 bit PDM {0, 1}"
     ntf_teorica: "(1 - z^-1)^2"
-    stf_teorica: "z^-2 (latência de 2 ciclos de clock)"
+    stf_teorica: "z^-2 (latência exata de 2 ciclos de clock)"
     desempenho:
       sqnr_db: 70.7
       enob_bits: 11.4
-      nota_sqnr: "Medido sob estímulo nominal A = 0.50 (ddsm2_fixo.m, ddsm2_figuras_validacao.m). Menções a 71.0 ou 71.3 dB referem-se à amplitude ótima de pico A = 0.70 onde o SQNR atinge 71.3 dB; para comparação justa com as demais em A = 0.50, vale 70.7 dB."
-      inclinacao_medida_db_oitava: 15.1
+      nota_sqnr: "Medido sob A=0.50 nominal com janela Blackman-Harris 4-termos (70.69 dB em OSR=64). Valores de 71.0 a 71.3 dB referem-se ao ponto ótimo em A=0.70."
+      inclinacao_medida_db_oitava: 15.0 # Na faixa ampla [16..512] mede 14.97 dB/oit; na faixa [16..128] mede 15.18 dB/oit
       inclinacao_teorica_db_oitava: 15.0
-      faixa_inclinacao_osr: "[16, 32, 64, 128]"
+      faixa_inclinacao_osr: "[16..512]"
       declive_psd_db_decada: 40
     sintese_sky130:
       celulas_totais: 398
       flip_flops: 42 # 19 w1 + 21 w2 + 1 saída + 1 ovf
       area_fisica_um2: 3593.0 # Área líquida de células
-      fmax_mhz: 170.1 # Período mínimo de 5.88 ns (5.81 ns dados + 0.07 ns setup)
-      nota_fmax: "Os dois integradores são avaliados em paralelo no ciclo de clock graças ao registro de w1, preservando alta velocidade."
+      fmax_mhz: 170.1 # Período mínimo de 5.88 ns (5.75 ns dados + 0.13 ns setup)
+      nota_fmax: "Os integradores são avaliados em paralelo no ciclo, mantendo a profundidade lógica em 25 níveis."
       potencia_total_mw: 1.37 # Vectorless @ 100 MHz, 1.8V
     estabilidade:
-      tipo: "Condicional na faixa especificada |x| <= 0.90; protegida por saturação"
-      excursao_maxima_lsb: "w1: 88342 LSB (2.70 * FS); w2: 133222 LSB (4.07 * FS) sob A=0.50"
-      tempo_recuperacao_ciclos: "<= 25 ciclos após sobrecarga severa de 2^18 ciclos em +/-FS"
+      tipo: "Condicional na faixa recomendada |x| <= 0.90; saturação inerte (DDSM2_SAT=1) protege fora da faixa"
+      excursao_maxima_lsb:
+        w1: 151061 # 4.61 * FS (envelope normal |w1| <= 2.0 * FS)
+        w2: 4316000 # 131.7 * FS em A=1.0 (envelope normal |w2| <= 4.0 * FS)
+      tempo_recuperacao_ciclos: 25 # Sai da saturação após sobrecarga em <= 25 ciclos
     tons_idle_dc:
       pior_caso_global_dbfs: -33.2 # Extremos saturados em +/-1 (511 e 514 LSB)
       pior_caso_faixa_util_dbfs: -68.9 # No panorama de 200 códigos (|x| <= 0.90)
@@ -105,30 +108,30 @@ arquiteturas:
   ddsm_ef2:
     nome: "DDSM 2ª Ordem Error-Feedback (EF2)"
     modulo_rtl: "rtl/ddsm_ef2.v"
-    parametros_contrato: "rtl/ddsm_ef2_params.vh (W_IN=16, W_E=21, SAT=1, FAIXA_PERMIL=900)"
+    parametros_contrato: "rtl/ddsm_ef2_params.vh (W_IN=16, W_E=21, SAT=1)"
     saida: "1 bit PDM {0, 1}"
     ntf_teorica: "(1 - z^-1)^2"
-    stf_teorica: "z^-1 (latência de 1 ciclo de clock)"
+    stf_teorica: "z^-1 (latência exata de 1 ciclo de clock)"
     desempenho:
-      sqnr_db: 70.4
+      sqnr_db: 70.2 # 70.22 dB em OSR=64 com Blackman-Harris (70.4 dB com Hann)
       enob_bits: 11.4
-      nota_sqnr: "Medido sob estímulo nominal A = 0.50 (ddsm_ef2_figuras_validacao.m, test_ef2_concept.m). Praticamente idêntico ao CIFB (70.7 dB) com a mesma assinatura espectral."
-      inclinacao_medida_db_oitava: 15.0
+      nota_sqnr: "Rigorosamente equivalente ao CIFB em resolução espectral."
+      inclinacao_medida_db_oitava: 15.0 # Na faixa ampla [16..512] mede 14.99 dB/oit; na faixa [16..128] mede 15.01 dB/oit
       inclinacao_teorica_db_oitava: 15.0
-      faixa_inclinacao_osr: "[16, 32, 64, 128]"
+      faixa_inclinacao_osr: "[16..512]"
       declive_psd_db_decada: 40
     sintese_sky130:
       celulas_totais: 385
-      flip_flops: 44 # 21 e_d1 + 21 e_d2 + 1 saída + 1 ovf
-      area_fisica_um2: 3361.8 # Área líquida de células
-      comparativo_area_vs_cifb: "Diferença física real de 6.4% de menor área (3361.8 vs 3593.0 um2). A estimativa antiga de ~33% era artefato de síntese genérica sem biblioteca (522 vs 780 células) e foi formalmente descartada."
-      fmax_mhz: 120.0 # Período mínimo de 8.33 ns (8.17 ns dados + 0.16 ns setup)
-      nota_fmax: "O caminho crítico combina o filtro FIR de realimentação de erro e a decisão do quantizador no mesmo ciclo."
+      flip_flops: 44 # 21 e1 + 21 e2 + 1 saída + 1 ovf
+      area_fisica_um2: 3361.8 # Área líquida de células (-6.4% em relação ao CIFB)
+      nota_area: "A redução física real sobre o CIFB em Sky130 HD é de 6.4% (3361.8 vs 3593.0 um2), e não ~33% como sugerido por estimativas preliminares genéricas."
+      fmax_mhz: 120.0 # Período mínimo de 8.33 ns (8.22 ns dados + 0.11 ns setup)
+      nota_fmax: "A profundidade combinacional é maior devido à realimentação de erro com saturação no laço FIR."
       potencia_total_mw: 1.56 # Vectorless @ 100 MHz, 1.8V
     estabilidade:
-      tipo: "Filtro FIR sem acúmulo IIR; desaturação instantânea"
-      excursao_maxima_lsb: "max|v| = 499339 LSB (15.24 * FS); max|e| = 532106 LSB (16.24 * FS)"
-      tempo_recuperacao_ciclos: "1 ciclo de clock (eliminação imediata de memória de erro anterior)"
+      tipo: "Incondicionalmente estável na faixa linear; desaturação instantânea"
+      excursao_maxima_lsb: 532106 # 16.24 * FS em 21 bits (folga de 2.0x)
+      tempo_recuperacao_ciclos: 1 # Desaturação em 1 único ciclo de clock (filtro FIR sem memória IIR)
     tons_idle_dc:
       pior_caso_global_dbfs: -31.6 # Extremos em saturação +/-1
       pior_caso_faixa_util_dbfs: -69.0 # No panorama de 200 códigos (|x| <= 0.90; nos zooms o pior caso é -73.2 dBFS em x=1/2)
@@ -141,27 +144,26 @@ arquiteturas:
   ddsm_mash111:
     nome: "DDSM 3ª Ordem MASH 1-1-1 (Cascata Pipelinada com DCL)"
     modulo_rtl: "rtl/ddsm_mash111.v"
-    parametros_contrato: "rtl/ddsm_mash111_params.vh (W_IN=16, GUARD=2, W_ACC=18, W_OUT=4, SAT=1)"
-    saida: "Multi-nível 4 bits com sinal (8 níveis ímpares em [-7, +7])"
+    parametros_contrato: "rtl/ddsm_mash111_params.vh (W_IN=16, W_ACC=18, W_OUT=4, SAT=1)"
+    saida: "4 bits (8 níveis ímpares em [-7, +7])"
     ntf_teorica: "(1 - z^-1)^3"
-    stf_teorica: "z^-3 (latência de 3 ciclos de clock)"
+    stf_teorica: "z^-3 (latência exata de 3 ciclos de clock)"
     desempenho:
-      sqnr_db: "100.7 dB (16.4 bits) [RESSALVA: Saída multi-nível de 4 bits / 8 níveis, não 1 bit; isso desloca o custo de filtragem e reconstrução para fora do bloco medido]"
-      enob_bits: 16.4
-      nota_sqnr: "Saída de 4 bits (8 níveis ímpares em [-7, +7]). O ganho massivo de resolução (+30 dB sobre a 2ª ordem) exige filtro de decimação digital multi-bit ou DAC multinível externo."
-      inclinacao_medida_db_oitava: 17.7 # Na faixa uniforme [16, 32, 64, 128]
-      inclinacao_nominal_osr16_64: 21.1 # Na faixa nominal [16, 32, 64]
+      sqnr_db: 100.1 # 100.12 dB com Blackman-Harris 4-termos (100.7 dB com Hann)
+      enob_bits: 16.3
+      nota_sqnr: "Saída multi-nível de 4 bits (8 níveis ímpares em [-7, +7]). O ganho massivo de resolução (+30 dB sobre a 2ª ordem) exige filtro de decimação digital multi-bit ou DAC multinível externo, deslocando custo para fora do bloco medido."
+      inclinacao_medida_db_oitava: 21.0 # 20.96 dB/oit na faixa linear de hardware [16..64]; 21.29 dB/oit em [16..256] com entrada contínua (Float)
       inclinacao_teorica_db_oitava: 21.07
-      faixa_inclinacao_osr: "[16, 32, 64, 128]"
-      nota_inclinacao: "Sob a faixa padronizada OSR [16, 32, 64, 128] a inclinação média é 17.7 dB/oitava. Na faixa de operação nominal OSR [16, 32, 64] o MASH atinge 21.1 dB/oitava (58.5 -> 79.7 -> 100.7 dB), mas a inclusão de OSR 128 (110.2 dB) sofre compressão devido ao piso residual de vazamento da janela de Hann com N=65536."
+      faixa_inclinacao_osr: "[16..64] (Hardware 16b) / [16..256] (Float)"
+      nota_inclinacao: "Com a janela Blackman-Harris de 4 termos, o teto da NTF do MASH é de 21.29 dB/oitava até OSR 256 (atingindo 145.2 dB com entrada ideal contínua). No hardware RTL com palavra de entrada digital de 16 bits (W_IN=16), como STF=z^-3, o ruído de quantização não conformado da própria palavra de entrada estabelece um piso inamovível de ~112 dB em OSR 128 e ~116 dB em OSR 256. Logo, no hardware de 16 bits, o regime linear de conformação de ruído de 3ª ordem opera na faixa OSR [16..64] com 20.96 dB/oitava."
       declive_psd_db_decada: 60
     sintese_sky130:
       celulas_totais: 660
       flip_flops: 64 # 3x (18 acc + 1 ovf) + registradores de pipeline e DCL
       area_fisica_um2: 5353.9 # Área líquida de células padrão Sky130 HD
-      nota_area: "5353.9 um2 é a área líquida de standard-cells (stat -liberty). A estimativa preliminar de 5992.4 um2 correspondia a área de core com filler (~90% de utilização). Padronizou-se a métrica de área líquida para as quatro arquiteturas."
+      nota_area: "5353.9 um2 é a área física líquida de células padrão (Standard-Cell Area) extraída formalmente pelo Yosys via 'stat -liberty' em sky130_fd_sc_hd__tt_025C_1v80.lib (660 células). O valor de 5.992,4 um2 citado anteriormente é de origem não rastreada nos logs e scripts do repositório, sendo formalmente descartado sem justificativa inventada. A métrica de área líquida de standard-cells é a única válida e padronizada para as quatro arquiteturas."
       fmax_mhz: 168.6 # Período mínimo de 5.93 ns (5.86 ns dados + 0.07 ns setup)
-      nota_fmax: "RESSALVA TÉCNICA: O valor de 168.6 MHz é maior que os 145.3 MHz da 1ª ordem isolada, apesar de o MASH conter três estágios idênticos de 1ª ordem. Essa inversão é um efeito de otimização/mapeamento tecnológico diferente entre compilações independentes do Yosys/ABC. A comparação de f_max entre arquiteturas sintetizadas isoladamente é, portanto, instável."
+      nota_fmax: "RESSALVA TÉCNICA: O valor de 168.6 MHz é maior que os 145.3 MHz da 1ª ordem isolada, apesar de o MASH conter três estágios idênticos de 1ª ordem. Essa inversão é um efeito de otimização/mapeamento combinacional diferente pelo Yosys/ABC em compilações independentes (uma célula nor4_1 de alto fanout no ddsm1 inseriu 1.31 ns adicionais). A comparação de f_max entre arquiteturas sintetizadas isoladamente é, portanto, instável."
       potencia_total_mw: 3.27 # Vectorless @ 100 MHz, 1.8V
     estabilidade:
       tipo: "Incondicional em toda a faixa [-FS, +FS-1]"
@@ -181,7 +183,8 @@ tabela_comparativa:
     - arquitetura
     - saida
     - sqnr_osr64
-    - inclinacao_osr_16_128_db_oit
+    - inclinacao_db_oit
+    - faixa_linear_osr
     - celulas_sky130
     - area_celulas_um2
     - fmax_mhz
@@ -190,7 +193,8 @@ tabela_comparativa:
     - arquitetura: "1ª Ordem (ddsm1)"
       saida: "1 bit PDM"
       sqnr_osr64: "46.6 dB (7.4 bits)"
-      inclinacao_osr_16_128_db_oit: "7.7 dB/oit (teo: 9.0)"
+      inclinacao_db_oit: "8.9 dB/oit (teo: 9.0)"
+      faixa_linear_osr: "OSR [16..512]"
       celulas_sky130: 169
       area_celulas_um2: 1447.6
       fmax_mhz: "145.3 MHz*"
@@ -198,29 +202,32 @@ tabela_comparativa:
     - arquitetura: "2ª Ordem CIFB (ddsm2)"
       saida: "1 bit PDM"
       sqnr_osr64: "70.7 dB (11.4 bits)"
-      inclinacao_osr_16_128_db_oit: "15.1 dB/oit (teo: 15.0)"
+      inclinacao_db_oit: "15.0 dB/oit (teo: 15.0)"
+      faixa_linear_osr: "OSR [16..512]"
       celulas_sky130: 398
       area_celulas_um2: 3593.0
       fmax_mhz: "170.1 MHz*"
       potencia_mw_vectorless: "1.37 mW [Vectorless]"
     - arquitetura: "2ª Ordem EF (ddsm_ef2)"
       saida: "1 bit PDM"
-      sqnr_osr64: "70.4 dB (11.4 bits)"
-      inclinacao_osr_16_128_db_oit: "15.0 dB/oit (teo: 15.0)"
+      sqnr_osr64: "70.2 dB (11.4 bits)"
+      inclinacao_db_oit: "15.0 dB/oit (teo: 15.0)"
+      faixa_linear_osr: "OSR [16..512]"
       celulas_sky130: 385
       area_celulas_um2: 3361.8
       fmax_mhz: "120.0 MHz*"
       potencia_mw_vectorless: "1.56 mW [Vectorless]"
     - arquitetura: "3ª Ordem MASH 1-1-1"
       saida: "4 bits (8 níveis)"
-      sqnr_osr64: "100.7 dB (16.4 bits) [Saída multi-nível de 4 bits/8 níveis, não 1 bit: desloca custo de decimação/filtragem para fora do bloco medido]"
-      inclinacao_osr_16_128_db_oit: "17.7 dB/oit** (teo: 21.1; 21.1 em OSR 16..64)"
+      sqnr_osr64: "100.1 dB (16.3 bits) [Saída multi-nível de 4 bits/8 níveis, não 1 bit: desloca custo de decimação/filtragem para fora do bloco medido]"
+      inclinacao_db_oit: "21.0 dB/oit** (teo: 21.1; 21.3 dB/oit em OSR 16..256 Float)"
+      faixa_linear_osr: "OSR [16..64] (Hardware 16b)"
       celulas_sky130: 660
       area_celulas_um2: 5353.9
       fmax_mhz: "168.6 MHz*"
       potencia_mw_vectorless: "3.27 mW [Vectorless]"
   notas_tabela:
-    - "*: f_max obtido por síntese e STA isolados em Sky130 HD (100 MHz, TT, 25°C, 1.8V). A inversão de velocidade entre o MASH (168.6 MHz) e a 1ª ordem (145.3 MHz) é artefato de otimização combinacional distinta pelo ABC/Yosys, tornando a comparação de f_max entre arquiteturas instável."
-    - "**: O MASH atinge inclinação de 21.1 dB/oitava na faixa operacional nominal [16, 32, 64]. Na regressão estendida até OSR 128, a inclinação média cai para 17.7 dB/oitava devido à compressão pelo piso de vazamento da janela de Hann com N=65536."
-    - "Área de Células: Padronizada para todas as 4 arquiteturas como área líquida de standard-cells (stat -liberty). A estimativa preliminar de 5.992,4 um2 para o MASH correspondia a core area estimada com filler (~90% de utilização); o valor de 5.353,9 um2 é a área líquida exata das células em Sky130 HD."
+    - "*: f_max obtido por síntese e STA isolados em Sky130 HD (100 MHz, TT, 25°C, 1.8V). A inversão de velocidade entre o MASH (168.6 MHz) e a 1ª ordem (145.3 MHz) é artefato de otimização combinacional distinta pelo ABC/Yosys em execuções isoladas (porta nor4_1 de alto fanout no ddsm1), tornando a comparação de f_max entre arquiteturas sintetizadas individualmente instável."
+    - "**: Sob a janela Blackman-Harris de 4 termos (-92 dB sidelobes), a NTF do MASH mantém inclinação teórica de 21.3 dB/oitava linearmente até OSR 256 (145.2 dB). No hardware RTL com entrada digital de 16 bits (W_IN=16), o ruído de quantização unshaped da própria palavra de entrada (STF=z^-3) impõe um piso inamovível de ~112 dB em OSR 128 e ~116 dB em OSR 256. Portanto, no hardware 16b, a faixa estritamente linear de conformação de ruído de 3ª ordem é OSR [16..64] (21.0 dB/oitava)."
+    - "Área de Células: Padronizada para todas as 4 arquiteturas como área líquida de standard-cells (stat -liberty em Sky130 HD). O valor prévio de 5.992,4 um2 citado para o MASH é de origem não rastreada nos logs e scripts do repositório, sendo formalmente descartado sem justificativas inventadas."
     - "Ressalva de Potência: Estimativa estática vectorless via OpenSTA (report_power) a 100 MHz, 1.8V, TT, 25°C, sem arquivos SAIF/VCD de chaveamento dinâmico."

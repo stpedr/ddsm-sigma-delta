@@ -2,17 +2,17 @@
 
 ## O que é
 
-Modulador sigma-delta **digital** de 1ª ordem (DDSM), primeiro bloco de um projeto
-de circuito integrado com tapeout pelo programa UNIC-CASS (IEEE CASS), usando
-fluxo aberto RTL-to-GDSII (cronograma até 18 de dezembro de 2026, sem fabricação obrigatória).
+Prova de conceito em Verilog de quatro arquiteturas DDSM (1ª ordem, 2ª ordem CIFB,
+2ª ordem Error-Feedback e 3ª ordem MASH 1-1-1), caracterização comparativa em
+PDK aberto Sky130 (SkyWater 130 nm HD), fluxo aberto RTL-to-GDSII, layout sem
+tapeout obrigatório, cronograma até 18/12/2026.
 
 Não é um ΔΣ de ADC: não há filtro de laço analógico. Entrada digital de N bits,
-saída PDM de 1 bit, totalmente síncrono e sintetizável.
+totalmente síncrono e sintetizável (saída PDM de 1 bit nas ordens 1 e 2; multi-nível de 4 bits no MASH).
 
-Pesquisa acadêmica inicial em microeletrônica, sem aplicação-alvo fixa. A
-contribuição pretendida não é o modulador em si (livro-texto), e sim a
-caracterização comparativa de três arquiteturas — error-feedback, CIFB e
-MASH 1-1-1 — medida em silício num PDK aberto.
+Pesquisa acadêmica em microeletrônica, sem aplicação-alvo fixa. A contribuição
+pretendida é a caracterização comparativa rigorosa das quatro arquiteturas sob
+as mesmas condições e métricas físicas em silício num PDK aberto.
 
 ## Contrato congelado (não alterar sem refazer os vetores)
 
@@ -83,10 +83,10 @@ testbench fazem `` `include`` dele; o MATLAB lê com `model/le_params.m`.
     Área física $2,48\times$ a da 1ª ordem ($2,10\times$ FFs, 398 vs 169 células).
 - Etapa 5 (Caracterização comparativa completa) **concluída**:
   - SQNR: 70,7 dB em OSR=64 (+24,1 dB sobre a 1ª ordem, +4,0 bits efetivos). Medida sob estímulo
-    padronizado $A=0,50$. (Valores de 71,0 a 71,3 dB referem-se ao ponto de pico em $A=0,70$; para
-    comparação justa na mesma amplitude nominal $A=0,50$, vale 70,7 dB). Inclinação na faixa
-    padronizada OSR [16, 32, 64, 128]: **15,1 dB/oitava** (teo: 15,0; em OSR 32..256 mede 14,4 dB/oitava).
-    PSD com declive de 40 dB/década.
+    padronizado $A=0,50$ com janela Blackman-Harris de 4 termos (elimina vazamento da janela de Hann).
+    (Valores de 71,0 a 71,3 dB referem-se ao ponto de pico em $A=0,70$; para comparação justa na mesma
+    amplitude nominal $A=0,50$, vale 70,7 dB). Inclinação na faixa ampla OSR [16..512]: **15,0 dB/oitava**
+    (14,97 medidos, teo: 15,0; na faixa OSR [16..128] mede 15,2 dB/oitava). PSD com declive de 40 dB/década.
   - Tons idle DC: platôs internos eliminados na faixa útil; picos de ruído reduzidos em
     25 a 35 dB (em x=0 cai de −39,3 para −74,4 dBFS). Mediana no panorama de −77,8 dBFS.
   - Frequência máxima: 170,1 MHz (período 5,88 ns), preservando alta taxa de amostragem
@@ -115,13 +115,13 @@ testbench fazem `` `include`` dele; o MATLAB lê com `model/le_params.m`.
     - `make run3` (senoide nominal $A=0,50$, 65 536 amostras): 0 divergências.
     - `make rampa3` (rampa full-scale): 0 divergências.
     - `make dc3` (suíte com 10 vetores de teste, 655 360 amostras): 10 de 10 batem bit a bit.
-    - Síntese Sky130 HD: 660 células (64 FFs, área 5.353,9 µm²).
+    - Síntese Sky130 HD: 660 células (64 FFs, área líquida de standard-cells 5.353,9 µm²; valor prévio de 5.992,4 µm² descartado como origem não rastreada).
     - `make cocotb3`: 4 de 4 testes PASS (reset, senoide, rampa, golden Python).
     - Controles negativos: arquivo inexistente e cabeçalho corrompido rejeitados no ciclo 0;
       inversão de bit detectada no índice exato ($i=42$).
   - Caracterização comparativa:
-    - SQNR em OSR=64: **100,7 dB (16,4 bits efetivos)** [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação/filtragem para fora do bloco medido] (+54,1 dB sobre a 1ª ordem, +30,0 dB sobre a 2ª).
-    - Inclinação medida [OSR 16..128]: **17,7 dB/oitava** (teo: 21,1 dB/oitava; atinge 21,1 dB/oitava na faixa nominal [16, 32, 64], sofrendo leve compressão em OSR 128 pelo piso de vazamento da janela de Hann com N=65536).
+    - SQNR em OSR=64: **100,1 dB (16,3 bits efetivos)** [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação/filtragem para fora do bloco medido] (+53,5 dB sobre a 1ª ordem, +29,4 dB sobre a 2ª).
+    - Inclinação: sob janela Blackman-Harris de 4 termos, a NTF matemática intrínseca do MASH mantém **21,3 dB/oitava** (teo: 21,07) linearmente até OSR 256 (atingindo 145,2 dB com entrada float). No hardware RTL com palavra de entrada de 16 bits ($W_{IN}=16$), o ruído de quantização unshaped da própria entrada ($\text{STF}=z^{-3}$) impõe um piso inamovível de $\sim 112\text{ dB}$ em OSR 128 e $\sim 116\text{ dB}$ em OSR 256; na faixa linear do hardware OSR [16..64], a inclinação é de **21,0 dB/oitava**.
     - Tons idle DC: ruído em banda de −86,8 a −96,3 dBFS nos centros racionais.
     - Velocidade: 168,6 MHz reportados em STA isolada. (Nota: valor ligeiramente superior aos 145,3 MHz da 1ª ordem devido a diferenças de mapeamento do ABC/Yosys em compilações independentes; estruturalmente o caminho crítico do MASH replica o acumulador de 1ª ordem).
   - Figuras geradas: `figs/fig18_sqnr_ordem1x2x3.png`, `figs/fig19_psd_ordem1x2x3.png`.
@@ -152,8 +152,8 @@ testbench fazem `` `include`` dele; o MATLAB lê com `model/le_params.m`.
     - Controles negativos: arquivo inexistente e cabeçalho corrompido rejeitados no ciclo 0;
       inversão de bit detectada no índice exato ($i=42$).
   - Caracterização comparativa:
-    - SQNR em OSR=64: **70,4 dB (11,4 bits efetivos)**.
-    - Inclinação medida [OSR 16..128]: **15,0 dB/oitava** (teo: 15,00 dB/oitava; em OSR 32..256 mede 14,0 dB/oitava devido à compressão de alta OSR).
+    - SQNR em OSR=64: **70,2 dB (11,4 bits efetivos)**.
+    - Inclinação medida (janela Blackman-Harris 4-termos) na faixa ampla [OSR 16..512]: **15,0 dB/oitava** (14,99 medidos, teo: 15,00 dB/oitava; em OSR [16..128] mede 15,0 dB/oitava).
     - PSD com declive de 40 dB/década idêntico ao CIFB.
   - Figuras geradas: `figs/fig20_sqnr_ef2_cifb2_mash111.png`, `figs/fig21_psd_ef2_vs_cifb2.png`,
     `figs/fig22_comparativo_quatro_arquiteturas.png`.
@@ -186,8 +186,9 @@ testbench fazem `` `include`` dele; o MATLAB lê com `model/le_params.m`.
   *Nota sobre divergências:* o valor oficial congelado do golden model ponto fixo é **46,6 dB**; valores
   como 45,9 dB decorrem de escala com fator (FS-1) ou janelamento diferente. Para o CIFB, o valor padrão em
   A = 0,50 é **70,7 dB** (valores de 71,0/71,3 dB correspondem à amplitude ótima de pico A = 0,70).
-- OSR 32 / 64 / 128 / 256: 38,9 / 46,6 / 54,9 / 64,9 dB. Inclinação por
-  regressão em log2(OSR): **8,63 dB/oitava** contra 9,0 teóricos (desvio 4,1%).
+- OSR 32 / 64 / 128 / 256 / 512: 39,0 / 46,6 / 55,0 / 64,9 / 76,7 dB. Inclinação por
+  regressão sob janela Blackman-Harris de 4 termos na faixa ampla OSR [16..512]: **8,86 dB/oitava**
+  contra 9,0 teóricos (desvio de apenas 1,5%). Na faixa OSR [16..128] mede 7,71 dB/oitava.
 - Excursão do acumulador: `|acc|max ≈ FS·(1+A)` para senoide e DC, com teto em
   2·FS (rampa: 65 535 LSB). Desvio máximo da fórmula: 74,6 LSB (0,12%) com
   senoide, porque as amostras do seno não caem exatamente no pico; ≤ 1 LSB com

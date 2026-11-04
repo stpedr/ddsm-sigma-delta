@@ -493,15 +493,16 @@ Scripts: `model/ddsm2_figuras_validacao.m`, figuras `figs/fig12_sqnr_osr_ordem1x
 
 | Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2`) | Ganho / Vantagem |
 |---|---|---|---|
-| **SQNR em OSR = 32** | 38,9 dB (6,2 bits) | **55,2 dB** (8,9 bits) | **+16,2 dB** (+2,7 bits) |
+| **SQNR em OSR = 32** | 39,0 dB (6,2 bits) | **55,1 dB** (8,9 bits) | **+16,1 dB** (+2,7 bits) |
 | **SQNR em OSR = 64** | 46,6 dB (7,4 bits) | **70,7 dB** (11,4 bits) | **+24,1 dB** (+4,0 bits) |
-| **SQNR em OSR = 128** | 54,9 dB (8,8 bits) | **85,3 dB** (13,9 bits) | **+30,4 dB** (+5,1 bits) |
-| **SQNR em OSR = 256** | 64,9 dB (10,5 bits) | **98,2 dB** (16,0 bits) | **+33,2 dB** (+5,5 bits) |
-| **Inclinação [OSR 16..128]** | 7,7 dB/oitava (teo: 9,0) | **15,1 dB/oitava** (teo: 15,0) | Confirma ganho teórico (ver nota) |
+| **SQNR em OSR = 128** | 55,0 dB (8,8 bits) | **85,4 dB** (13,9 bits) | **+30,4 dB** (+5,1 bits) |
+| **SQNR em OSR = 256** | 64,9 dB (10,5 bits) | **98,2 dB** (16,0 bits) | **+33,3 dB** (+5,5 bits) |
+| **SQNR em OSR = 512** | 76,7 dB (12,4 bits) | **116,0 dB** (19,0 bits) | **+39,3 dB** (+6,6 bits) |
+| **Inclinação [OSR 16..512] (BH-4)** | **8,9 dB/oitava** (teo: 9,0) | **15,0 dB/oitava** (teo: 15,0) | Confirma ganho teórico sem vazamento |
 | **Inclinação da PSD** | 20 dB/década | **40 dB/década** | Assinatura $\text{NTF} = (1 - z^{-1})^2$ |
 
 - **Ganho de SQNR:** para o OSR nominal de 64, a 2ª ordem oferece **24,1 dB a mais** de faixa dinâmica (~4 bits efetivos adicionais), atingindo 70,7 dB (ENOB = 11,4 bits).
-- **Inclinação da sobreamostragem:** na faixa padronizada de OSR [16, 32, 64, 128], a regressão linear do SQNR em $\log_2(\text{OSR})$ confirma com precisão a taxa teórica de 15 dB/oitava da 2ª ordem (15,1 dB medidos; se estendida até OSR 256 mede 14,36 dB/oitava devido à leve compressão de alta OSR).
+- **Inclinação da sobreamostragem:** sob a janela Blackman-Harris de 4 termos ($-92\text{ dB}$ de atenuação em lóbulos laterais, eliminando o vazamento espectral da janela de Hann), a regressão linear do SQNR em $\log_2(\text{OSR})$ na faixa ampla OSR [16..512] atinge **14,97 dB/oitava** (teórico: 15,00 dB/oitava). Na 1ª ordem, a taxa atinge **8,86 dB/oitava** (teórico: 9,00 dB/oitava).
 - **Assinatura da NTF:** a densidade espectral de potência (PSD) exibe claramente o declive de 40 dB/década, derrubando o ruído na banda audível em mais de 30 dB em relação à 1ª ordem.
 
 ### B. Tons idle com entrada DC (panorama e zooms)

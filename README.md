@@ -1,8 +1,9 @@
 # DDSM — Modulador Sigma-Delta Digital
 
-Moduladores sigma-delta digitais em Verilog, com golden model em ponto fixo
-(MATLAB/Octave) e verificação bit a bit. Primeiro bloco de um projeto de
-circuito integrado com tapeout pelo programa UNIC-CASS. Contrato, estado e
+Prova de conceito em Verilog de quatro arquiteturas DDSM (1ª ordem, 2ª ordem CIFB,
+2ª ordem Error-Feedback e 3ª ordem MASH 1-1-1), com golden model em ponto fixo
+(MATLAB/Octave), verificação bit a bit e caracterização comparativa em PDK aberto Sky130.
+Layout sem tapeout obrigatório, cronograma até 18/12/2026. Contrato, estado e
 armadilhas conhecidas: `CLAUDE.md`.
 
 ## Estrutura

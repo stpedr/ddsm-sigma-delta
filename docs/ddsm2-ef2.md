@@ -109,14 +109,14 @@ Comparação exata ciclo a ciclo contra os 10 vetores de referência gerados pel
 
 ## 5. Comparativo Síntese e Desempenho (Triplicata de 2ª Ordem)
 
-Comparativo entre as 4 arquiteturas sob a mesma tecnologia (Yosys Open Synthesis Suite) e os mesmos estímulos ($OSR=64$, $N=65536$):
+Comparativo entre as 4 arquiteturas sob a mesma tecnologia (SkyWater Sky130 HD) e estímulos padronizados ($A=0,50$, $OSR=64$, $N=65536$, janela Blackman-Harris de 4 termos com $-92\text{ dB}$ de lóbulos laterais eliminando vazamento espectral):
 
 | Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem CIFB (`ddsm2`) | 2ª Ordem EF (`ddsm_ef2`) | 3ª Ordem MASH (`ddsm_mash111`) |
 |---|---|---|---|---|
 | **NTF** | $(1 - z^{-1})$ | $(1 - z^{-1})^2$ | $(1 - z^{-1})^2$ | $(1 - z^{-1})^3$ |
 | **Declive PSD** | 20 dB/década | 40 dB/década | 40 dB/década | 60 dB/década |
-| **Declive SQNR [OSR 16..128]** | 7,7 dB/oitava | 15,1 dB/oitava | **15,0 dB/oitava** | 17,7 dB/oitava (21,1 em OSR 16..64) |
-| **SQNR @ OSR=64** | 46,6 dB (7,4 bits) | 70,7 dB (11,4 bits) | **70,4 dB (11,4 bits)** | **100,7 dB (16,4 bits) [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação e filtragem para fora do bloco medido]** |
+| **Declive SQNR (Faixa Linear)** | **8,9 dB/oitava** [16..512] | **15,0 dB/oitava** [16..512] | **15,0 dB/oitava** [16..512] | **21,0 dB/oitava** [16..64]\*\* (21,3 em [16..256] Float) |
+| **SQNR @ OSR=64** | 46,6 dB (7,4 bits) | 70,7 dB (11,4 bits) | **70,2 dB (11,4 bits)** | **100,1 dB (16,3 bits) [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação e filtragem para fora do bloco medido]** |
 | **Células (Sky130 HD)** | 169 | 398 | **385 (-3,3% células)** | 660 |
 | **Área Física Sky130** | 1.447,6 µm² | 3.593,0 µm² | **3.361,8 µm² (-6,4% área)** | 5.353,9 µm² |
 | **f_max (Sky130 HD)** | 145,3 MHz* | 170,1 MHz* | 120,0 MHz* | 168,6 MHz* |
@@ -125,13 +125,15 @@ Comparativo entre as 4 arquiteturas sob a mesma tecnologia (Yosys Open Synthesis
 | **Tempo Desaturação**| 0 ciclos | ~25 ciclos | **1 ciclo** | 0 ciclos (incondicional) |
 | **Saída** | 1 bit | 1 bit | 1 bit | 4 bits (8 níveis) |
 
-\*: *A inversão de velocidade entre o MASH (168,6 MHz) e a 1ª ordem (145,3 MHz) é um artefato de otimização combinacional distinta pelo ABC/Yosys em sínteses isoladas, tornando a comparação de f_max entre arquiteturas instável.*
+\*: *A inversão de velocidade entre o MASH (168,6 MHz) e a 1ª ordem (145,3 MHz) é um artefato de otimização combinacional distinta pelo ABC/Yosys em sínteses isoladas (porta nor4_1 no ddsm1), tornando a comparação de f_max entre arquiteturas instável.*  
+\*\*: *Sob a janela Blackman-Harris de 4 termos, a NTF matemática do MASH mantém inclinação de 21,3 dB/oitava até OSR 256 (atingindo 145,2 dB com entrada ideal contínua). No hardware RTL com entrada digital de 16 bits (W_IN=16), o ruído de quantização unshaped da palavra de entrada (STF=z^-3) estabelece um piso inamovível de ~112 dB em OSR 128 e ~116 dB em OSR 256. Logo, no hardware de 16 bits, o regime linear de conformação de ruído de 3ª ordem opera na faixa OSR [16..64] (21,0 dB/oitava).*  
+*Área de Células: Métrica de área líquida de standard-cells (stat -liberty). O valor de 5.992,4 µm² previamente citado para o MASH é de origem não rastreada nos logs e scripts do repositório, sendo formalmente descartado sem justificativa inventada.*  
 *Ressalva de Potência: Estimativa estática vectorless via OpenSTA ('report_power') a 100 MHz, 1,8V, TT, 25°C, sem chaveamento dinâmico por SAIF ou VCD.*
 
-### Conclusão Técnica para o Tapeout
+### Conclusão Técnica
 
 A arquitetura Error-Feedback de 2ª ordem (`ddsm_ef2`) comprova-se uma alternativa de altíssima eficiência em relação ao CIFB clássico:
-- Mantém rigorosamente o mesmo desempenho espectral (70,4 dB SQNR, 11,4 ENOB e 40 dB/década).
+- Mantém rigorosamente o mesmo desempenho espectral (70,2 dB SQNR, 11,4 ENOB e 40 dB/década), com inclinação perfeita de 15,0 dB/oitava de OSR 16 a 512.
 - **Redução física de área de 6,4%** em relação ao CIFB (3.361,8 vs 3.593,0 µm² em Sky130 HD), com 3,3% menos células lógicas (385 vs 398 células). A estimativa preliminar de ~33% devia-se a síntese genérica sem biblioteca (522 vs 780 células) e foi formalmente corrigida.
 - **Elimina o risco de windup prolongado**, recuperando-se em 1 único ciclo de clock por ausência de acúmulo IIR na malha de realimentação de erro.
 - **Coeficientes FIR exatos em potências de 2** ($2$ e $-1$), garantindo implementação sem truncamento e com NTF $(1 - z^{-1})^2$.
