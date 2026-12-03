@@ -23,11 +23,31 @@ metadata:
     amostras_N: 65536 # 2^16 amostras
     ciclos_K: 41 # número inteiro e primo (amostragem coerente)
     osr_nominal: 64 # OverSampling Ratio
-    janelamento: "Blackman-Harris de 4 termos (-92 dB de lóbulos laterais, eliminando o vazamento espectral da janela de Hann)"
-    exclusao_bins_tom: "+/- 4 bins em torno de K+1"
+    janelamento: "Blackman-Harris periódica de 4 termos (DFT-even, denominador N, -92 dB de lóbulos laterais, piso instrumental >307 dB; elimina vazamento de lóbulos laterais e o piso espúrio de 116,0 dB da janela hann(N) simétrica com denominador N-1)"
+    exclusao_bins_tom: "+/- 4 bins em torno de K+1 (setdiff em bin_banda para evitar cancelamento catastrófico IEEE-754)"
     definicao_enob: "(SQNR - 1.76) / 6.02"
-    faixa_padronizada_inclinacao: "OSR in [16, 32, 64] para hardware RTL 16b; OSR [16..512] para ordens 1 e 2; OSR [16..256] para NTF do MASH"
-  commit_referencia: "f24f92f (consolidacao das 4 arquiteturas)"
+    colunas_desempenho_separadas:
+      inclinacao_ntf: "Inclinação da NTF [OSR 16..512] com entrada contínua em PONTO FLUTUANTE (u_flt = A*FS*sin(...)) para todas as 4 arquiteturas — mede o modulador isolado."
+      sqnr_sistema: "SQNR @ OSR=64 com entrada quantizada em 16 bits (W_IN=16), exatamente como implementado no RTL — mede o sistema completo."
+  commit_referencia: "c35f931 + consolidacao 0.A/0.B/0.C"
+
+piso_entrada_16b:
+  descricao: "Piso de quantização unshaped imposto pela palavra de entrada digital de 16 bits (u/FS, A=0.50 FS), que atravessa o modulador sem conformação porque |STF(e^jw)| = 1."
+  sqnr_vs_osr_db:
+    osr_16: 104.26
+    osr_32: 107.18
+    osr_64: 110.18
+    osr_128: 112.93
+    osr_256: 116.07
+    osr_512: 119.78
+  inclinacao_medida_db_oitava: 3.06
+  inclinacao_teorica_db_oitava: 3.01
+  formula_w_in_min: "ceil(L * log2(OSR / pi) + 0.5 * log2(2*L + 1) + M_dB / 6.0206)"
+  w_in_recomendado_margem_10db:
+    ddsm1_L1: { osr_64: 8, osr_128: 8, osr_256: 10 }
+    ddsm2_L2: { osr_64: 12, osr_128: 14, osr_256: 16 }
+    ddsm_ef2_L2: { osr_64: 12, osr_128: 14, osr_256: 16 }
+    ddsm_mash111_L3: { osr_64: 17, osr_128: 20, osr_256: 23 }
 
 arquiteturas:
   # ----------------------------------------------------------------------------
@@ -41,12 +61,16 @@ arquiteturas:
     ntf_teorica: "(1 - z^-1)"
     stf_teorica: "1 (sem atraso no laço; RTL com registrador de saída tem latência de 1 ciclo)"
     desempenho:
+      sqnr_db_osr64_16b: 46.60
       sqnr_db: 46.6
       enob_bits: 7.4
-      nota_sqnr: "Valor padronizado e reprodutível no golden model ponto fixo congelado (ddsm1_fixo.m, figuras_validacao.m). Medido com janela Blackman-Harris 4-termos (46.60 dB em OSR=64)."
-      inclinacao_medida_db_oitava: 8.9 # Na faixa ampla [16..512] converge para 8.86 dB/oit; na faixa [16..128] mede 7.7 dB/oit
+      nota_sqnr: "Valor padronizado e reprodutível no golden model ponto fixo congelado (ddsm1_fixo.m, figuras_validacao.m). Medido com janela Blackman-Harris periódica de 4 termos (46.60 dB em OSR=64)."
+      inclinacao_ntf_float_db_oitava: 8.83 # Faixa OSR [16..512] com entrada em ponto flutuante (u_flt); 8.86 dB/oit com entrada 16b; 7.28 dB/oit em [16..64] por correlação real do erro de 1 bit
+      inclinacao_medida_db_oitava: 8.83
       inclinacao_teorica_db_oitava: 9.0
-      faixa_inclinacao_osr: "[16..512]"
+      faixa_inclinacao_osr: "[16..512] (Entrada Float)"
+      sqnr_vs_osr_16b_db: { osr_16: 31.85, osr_32: 39.01, osr_64: 46.60, osr_128: 55.03, osr_256: 64.88, osr_512: 76.66 }
+      sqnr_vs_osr_flt_db: { osr_16: 31.63, osr_32: 38.46, osr_64: 46.19, osr_128: 54.64, osr_256: 64.47, osr_512: 76.13 }
       declive_psd_db_decada: 20
     sintese_sky130:
       celulas_totais: 169
@@ -76,12 +100,16 @@ arquiteturas:
     ntf_teorica: "(1 - z^-1)^2"
     stf_teorica: "z^-2 (latência exata de 2 ciclos de clock)"
     desempenho:
+      sqnr_db_osr64_16b: 70.69
       sqnr_db: 70.7
       enob_bits: 11.4
-      nota_sqnr: "Medido sob A=0.50 nominal com janela Blackman-Harris 4-termos (70.69 dB em OSR=64). Valores de 71.0 a 71.3 dB referem-se ao ponto ótimo em A=0.70."
-      inclinacao_medida_db_oitava: 15.0 # Na faixa ampla [16..512] mede 14.97 dB/oit; na faixa [16..128] mede 15.18 dB/oit
+      nota_sqnr: "Medido sob A=0.50 nominal com janela Blackman-Harris periódica de 4 termos (70.69 dB em OSR=64). Valores de 71.0 a 71.4 dB referem-se ao ponto ótimo em A=0.70. Em OSR=512 subiu de 112.61 dB (hann simétrica) para 116.02 dB."
+      inclinacao_ntf_float_db_oitava: 14.96 # Faixa OSR [16..512] com entrada em ponto flutuante (u_flt); 14.97 dB/oit com entrada 16b
+      inclinacao_medida_db_oitava: 14.96
       inclinacao_teorica_db_oitava: 15.0
-      faixa_inclinacao_osr: "[16..512]"
+      faixa_inclinacao_osr: "[16..512] (Entrada Float)"
+      sqnr_vs_osr_16b_db: { osr_16: 40.04, osr_32: 55.14, osr_64: 70.69, osr_128: 85.44, osr_256: 98.19, osr_512: 116.02 }
+      sqnr_vs_osr_flt_db: { osr_16: 40.40, osr_32: 54.66, osr_64: 70.06, osr_128: 85.53, osr_256: 99.09, osr_512: 115.36 }
       declive_psd_db_decada: 40
     sintese_sky130:
       celulas_totais: 398
@@ -113,12 +141,16 @@ arquiteturas:
     ntf_teorica: "(1 - z^-1)^2"
     stf_teorica: "z^-1 (latência exata de 1 ciclo de clock)"
     desempenho:
-      sqnr_db: 70.2 # 70.22 dB em OSR=64 com Blackman-Harris (70.4 dB com Hann)
+      sqnr_db_osr64_16b: 70.22
+      sqnr_db: 70.2 # 70.22 dB em OSR=64 com Blackman-Harris periódica (70.4 dB com Hann)
       enob_bits: 11.4
-      nota_sqnr: "Rigorosamente equivalente ao CIFB em resolução espectral."
-      inclinacao_medida_db_oitava: 15.0 # Na faixa ampla [16..512] mede 14.99 dB/oit; na faixa [16..128] mede 15.01 dB/oit
+      nota_sqnr: "Rigorosamente equivalente ao CIFB em resolução espectral. Em OSR=512 subiu de 112.67 dB (hann simétrica) para 116.79 dB."
+      inclinacao_ntf_float_db_oitava: 15.10 # Faixa OSR [16..512] com entrada em ponto flutuante (u_flt); 14.99 dB/oit com entrada 16b
+      inclinacao_medida_db_oitava: 15.10
       inclinacao_teorica_db_oitava: 15.0
-      faixa_inclinacao_osr: "[16..512]"
+      faixa_inclinacao_osr: "[16..512] (Entrada Float)"
+      sqnr_vs_osr_16b_db: { osr_16: 40.00, osr_32: 55.83, osr_64: 70.22, osr_128: 85.24, osr_256: 97.78, osr_512: 116.79 }
+      sqnr_vs_osr_flt_db: { osr_16: 40.04, osr_32: 55.13, osr_64: 68.68, osr_128: 84.93, osr_256: 97.89, osr_512: 116.82 }
       declive_psd_db_decada: 40
     sintese_sky130:
       celulas_totais: 385
@@ -149,13 +181,17 @@ arquiteturas:
     ntf_teorica: "(1 - z^-1)^3"
     stf_teorica: "z^-3 (latência exata de 3 ciclos de clock)"
     desempenho:
-      sqnr_db: 100.1 # 100.12 dB com Blackman-Harris 4-termos (100.7 dB com Hann)
+      sqnr_db_osr64_16b: 100.12
+      sqnr_db: 100.1 # 100.12 dB com Blackman-Harris periódica (100.7 dB com Hann)
       enob_bits: 16.3
       nota_sqnr: "Saída multi-nível de 4 bits (8 níveis ímpares em [-7, +7]). O ganho massivo de resolução (+30 dB sobre a 2ª ordem) exige filtro de decimação digital multi-bit ou DAC multinível externo, deslocando custo para fora do bloco medido."
-      inclinacao_medida_db_oitava: 21.0 # 20.96 dB/oit na faixa linear de hardware [16..64]; 21.29 dB/oit em [16..256] com entrada contínua (Float)
+      inclinacao_ntf_float_db_oitava: 21.11 # Faixa OSR [16..512] com entrada em ponto flutuante (u_flt); atinge 163.35 dB em OSR=512
+      inclinacao_medida_db_oitava: 21.11
       inclinacao_teorica_db_oitava: 21.07
-      faixa_inclinacao_osr: "[16..64] (Hardware 16b) / [16..256] (Float)"
-      nota_inclinacao: "Com a janela Blackman-Harris de 4 termos, o teto da NTF do MASH é de 21.29 dB/oitava até OSR 256 (atingindo 145.2 dB com entrada ideal contínua). No hardware RTL com palavra de entrada digital de 16 bits (W_IN=16), como STF=z^-3, o ruído de quantização não conformado da própria palavra de entrada estabelece um piso inamovível de ~112 dB em OSR 128 e ~116 dB em OSR 256. Logo, no hardware de 16 bits, o regime linear de conformação de ruído de 3ª ordem opera na faixa OSR [16..64] com 20.96 dB/oitava."
+      faixa_inclinacao_osr: "[16..512] (Entrada Float)"
+      sqnr_vs_osr_16b_db: { osr_16: 58.21, osr_32: 80.13, osr_64: 100.12, osr_128: 112.19, osr_256: 116.00, osr_512: 119.74 }
+      sqnr_vs_osr_flt_db: { osr_16: 58.61, osr_32: 79.68, osr_64: 100.95, osr_128: 123.10, osr_256: 144.04, osr_512: 163.35 }
+      nota_inclinacao: "Com a janela Blackman-Harris periódica de 4 termos (denominador N) e estímulo em ponto flutuante (u_flt), a NTF do MASH mantém 21.11 dB/oitava em toda a faixa OSR [16..512] (atingindo 163.35 dB em OSR 512). No hardware RTL com entrada digital de 16 bits (W_IN=16), como STF=z^-3, o piso unshaped da palavra de entrada (Input 16b, +3.06 dB/oit) deixa folga de ~9.2 dB em OSR 64 e se esgota em OSR 128 (piso 112.93 dB vs NTF 123.10 dB)."
       declive_psd_db_decada: 60
     sintese_sky130:
       celulas_totais: 660
@@ -182,52 +218,56 @@ tabela_comparativa:
   colunas:
     - arquitetura
     - saida
-    - sqnr_osr64
-    - inclinacao_db_oit
-    - faixa_linear_osr
+    - sqnr_osr64_entrada_16b
+    - inclinacao_ntf_osr16_512_entrada_float
     - celulas_sky130
     - area_celulas_um2
     - fmax_mhz
     - potencia_mw_vectorless
   linhas:
+    - arquitetura: "Piso Input 16b (u/FS)"
+      saida: "16 bits (entrada)"
+      sqnr_osr64_entrada_16b: "110.2 dB (teto do sistema 16b)"
+      inclinacao_ntf_osr16_512_entrada_float: "3.06 dB/oit (teo: 3.01)"
+      celulas_sky130: null
+      area_celulas_um2: null
+      fmax_mhz: "—"
+      potencia_mw_vectorless: "—"
     - arquitetura: "1ª Ordem (ddsm1)"
       saida: "1 bit PDM"
-      sqnr_osr64: "46.6 dB (7.4 bits)"
-      inclinacao_db_oit: "8.9 dB/oit (teo: 9.0)"
-      faixa_linear_osr: "OSR [16..512]"
+      sqnr_osr64_entrada_16b: "46.6 dB (7.4 bits)"
+      inclinacao_ntf_osr16_512_entrada_float: "8.83 dB/oit** (teo: 9.00)"
       celulas_sky130: 169
       area_celulas_um2: 1447.6
       fmax_mhz: "145.3 MHz*"
       potencia_mw_vectorless: "0.37 mW [Vectorless]"
     - arquitetura: "2ª Ordem CIFB (ddsm2)"
       saida: "1 bit PDM"
-      sqnr_osr64: "70.7 dB (11.4 bits)"
-      inclinacao_db_oit: "15.0 dB/oit (teo: 15.0)"
-      faixa_linear_osr: "OSR [16..512]"
+      sqnr_osr64_entrada_16b: "70.7 dB (11.4 bits)"
+      inclinacao_ntf_osr16_512_entrada_float: "14.96 dB/oit (teo: 15.00)"
       celulas_sky130: 398
       area_celulas_um2: 3593.0
       fmax_mhz: "170.1 MHz*"
       potencia_mw_vectorless: "1.37 mW [Vectorless]"
     - arquitetura: "2ª Ordem EF (ddsm_ef2)"
       saida: "1 bit PDM"
-      sqnr_osr64: "70.2 dB (11.4 bits)"
-      inclinacao_db_oit: "15.0 dB/oit (teo: 15.0)"
-      faixa_linear_osr: "OSR [16..512]"
+      sqnr_osr64_entrada_16b: "70.2 dB (11.4 bits)"
+      inclinacao_ntf_osr16_512_entrada_float: "15.10 dB/oit (teo: 15.00)"
       celulas_sky130: 385
       area_celulas_um2: 3361.8
       fmax_mhz: "120.0 MHz*"
       potencia_mw_vectorless: "1.56 mW [Vectorless]"
     - arquitetura: "3ª Ordem MASH 1-1-1"
       saida: "4 bits (8 níveis)"
-      sqnr_osr64: "100.1 dB (16.3 bits) [Saída multi-nível de 4 bits/8 níveis, não 1 bit: desloca custo de decimação/filtragem para fora do bloco medido]"
-      inclinacao_db_oit: "21.0 dB/oit** (teo: 21.1; 21.3 dB/oit em OSR 16..256 Float)"
-      faixa_linear_osr: "OSR [16..64] (Hardware 16b)"
+      sqnr_osr64_entrada_16b: "100.1 dB (16.3 bits) [Saída multi-nível de 4 bits/8 níveis, não 1 bit: desloca custo de decimação/filtragem para fora do bloco medido]"
+      inclinacao_ntf_osr16_512_entrada_float: "21.11 dB/oit (teo: 21.07)"
       celulas_sky130: 660
       area_celulas_um2: 5353.9
       fmax_mhz: "168.6 MHz*"
       potencia_mw_vectorless: "3.27 mW [Vectorless]"
   notas_tabela:
+    - "Separação de estímulos: a coluna 'inclinacao_ntf_osr16_512_entrada_float' mede o modulador isolado com entrada contínua em ponto flutuante (u_flt = A*FS*sin(...)) na faixa OSR [16..512] sob janela Blackman-Harris periódica de 4 termos (piso instrumental >307 dB). A coluna 'sqnr_osr64_entrada_16b' mede o sistema implementado com palavra de entrada de 16 bits (W_IN=16), limitado pelo teto 'Input 16b' (+3.06 dB/oit)."
     - "*: f_max obtido por síntese e STA isolados em Sky130 HD (100 MHz, TT, 25°C, 1.8V). A inversão de velocidade entre o MASH (168.6 MHz) e a 1ª ordem (145.3 MHz) é artefato de otimização combinacional distinta pelo ABC/Yosys em execuções isoladas (porta nor4_1 de alto fanout no ddsm1), tornando a comparação de f_max entre arquiteturas sintetizadas individualmente instável."
-    - "**: Sob a janela Blackman-Harris de 4 termos (-92 dB sidelobes), a NTF do MASH mantém inclinação teórica de 21.3 dB/oitava linearmente até OSR 256 (145.2 dB). No hardware RTL com entrada digital de 16 bits (W_IN=16), o ruído de quantização unshaped da própria palavra de entrada (STF=z^-3) impõe um piso inamovível de ~112 dB em OSR 128 e ~116 dB em OSR 256. Portanto, no hardware 16b, a faixa estritamente linear de conformação de ruído de 3ª ordem é OSR [16..64] (21.0 dB/oitava)."
+    - "**: Na 1ª ordem, mesmo com entrada em ponto flutuante não quantizada, a inclinação em OSR baixo ([16..64]) é 7.28 dB/oitava (subindo para 9.36 dB/oit em [32..512] e 8.83 dB/oit em [16..512]). Trata-se de comportamento físico real do modulador de 1ª ordem (correlação do erro de 1 bit com o sinal senoidal em OSR baixo), não artefato de janela."
     - "Área de Células: Padronizada para todas as 4 arquiteturas como área líquida de standard-cells (stat -liberty em Sky130 HD). O valor prévio de 5.992,4 um2 citado para o MASH é de origem não rastreada nos logs e scripts do repositório, sendo formalmente descartado sem justificativas inventadas."
-    - "Ressalva de Potência: Estimativa estática vectorless via OpenSTA (report_power) a 100 MHz, 1.8V, TT, 25°C, sem arquivos SAIF/VCD de chaveamento dinâmico."
+    - "Ressalva de Potência: Estimativa estática vectorless via OpenSTA (report_power) a 100 MHz, 1.8V, TT, 25°C, sem arquivos SAIF/VCD de chaveamento dinâmico (a ser substituída na Fase 1)."

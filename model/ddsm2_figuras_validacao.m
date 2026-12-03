@@ -44,30 +44,22 @@ y1 = ddsm1(u1, FS1, -2^(W_ACC1-1), 2^(W_ACC1-1)-1);
 y2_bip = 2*y2 - 1;
 y1_bip = 2*y1 - 1;
 
-w = hann(N).';
+w = 0.35875 - 0.48829*cos(2*pi*n/N) + 0.14128*cos(4*pi*n/N) - 0.01168*cos(6*pi*n/N);
 P2_all = abs(fft(y2_bip .* w)).^2; P2_all = P2_all(1:N/2);
 P1_all = abs(fft(y1_bip .* w)).^2; P1_all = P1_all(1:N/2);
-
-bin_tom = (K+1) + (-3:3);
 
 %% ===============================================================
 %  FIG. 12 — SQNR x OSR (1a vs 2a Ordem)
 %  ===============================================================
-osr_v = [32 64 128 256];
+osr_v  = [16 32 64 128 256 512];
 snr1_v = zeros(size(osr_v));
 snr2_v = zeros(size(osr_v));
+snrin_v = zeros(size(osr_v));
 
 for j = 1:numel(osr_v)
-    bb = 2 : floor(N/(2*osr_v(j)));
-    % 1a ordem
-    Ps1 = sum(P1_all(bin_tom));
-    Pn1 = sum(P1_all(bb)) - sum(P1_all(intersect(bin_tom, bb)));
-    snr1_v(j) = 10*log10(Ps1/Pn1);
-
-    % 2a ordem
-    Ps2 = sum(P2_all(bin_tom));
-    Pn2 = sum(P2_all(bb)) - sum(P2_all(intersect(bin_tom, bb)));
-    snr2_v(j) = 10*log10(Ps2/Pn2);
+    snr1_v(j)  = snr_banda(y1_bip,  N, K, osr_v(j));
+    snr2_v(j)  = snr_banda(y2_bip,  N, K, osr_v(j));
+    snrin_v(j) = snr_banda(u2 / FS2, N, K, osr_v(j));
 end
 
 % Regressoes lineares em log2(OSR)
@@ -79,30 +71,33 @@ teo1 = snr1_v(1) + 30*log10(osr_v/osr_v(1));
 teo2 = snr2_v(1) + 50*log10(osr_v/osr_v(1));
 
 fprintf('\n[SQNR x OSR]\n');
-fprintf('  OSR        :   32      64     128     256\n');
-fprintf('  1a ordem   : %5.1f   %5.1f   %5.1f   %5.1f dB (inclinacao: %.2f dB/oitava, teo: 9.0)\n', ...
+fprintf('  OSR        :   16      32      64     128     256     512\n');
+fprintf('  Input 16b  : %5.1f   %5.1f   %5.1f   %5.1f   %5.1f   %5.1f dB\n', snrin_v);
+fprintf('  1a ordem   : %5.1f   %5.1f   %5.1f   %5.1f   %5.1f   %5.1f dB (inclinacao: %.2f dB/oitava, teo: 9.0)\n', ...
         snr1_v, p1(1));
-fprintf('  2a ordem   : %5.1f   %5.1f   %5.1f   %5.1f dB (inclinacao: %.2f dB/oitava, teo: 15.0)\n', ...
+fprintf('  2a ordem   : %5.1f   %5.1f   %5.1f   %5.1f   %5.1f   %5.1f dB (inclinacao: %.2f dB/oitava, teo: 15.0)\n', ...
         snr2_v, p2(1));
-fprintf('  Vantagem 2a: %5.1f   %5.1f   %5.1f   %5.1f dB\n', snr2_v - snr1_v);
+fprintf('  Vantagem 2a: %5.1f   %5.1f   %5.1f   %5.1f   %5.1f   %5.1f dB\n', snr2_v - snr1_v);
 
 f12 = figure('Color','w','Position',[100 100 640 450]);
-semilogx(osr_v, teo2, '--', 'LineWidth', LW, 'Color', [0.85 0.35 0.25]); hold on;
+semilogx(osr_v, snrin_v, 'k-.', 'LineWidth', LW, 'MarkerSize', MS); hold on;
+semilogx(osr_v, teo2, '--', 'LineWidth', LW, 'Color', [0.85 0.35 0.25]);
 semilogx(osr_v, snr2_v, 's-', 'LineWidth', LW+0.5, 'MarkerSize', MS+1, ...
          'Color', [0.75 0.15 0.15], 'MarkerFaceColor', [0.9 0.4 0.4]);
 semilogx(osr_v, teo1, ':', 'LineWidth', LW, 'Color', [0.35 0.55 0.85]);
 semilogx(osr_v, snr1_v, 'o-', 'LineWidth', LW, 'MarkerSize', MS, ...
          'Color', [0.15 0.35 0.75], 'MarkerFaceColor', 'w');
 grid on; box on;
-set(gca,'XTick',osr_v,'XTickLabel',{'32','64','128','256'},'FontSize',FSZ);
+set(gca,'XTick',osr_v,'XTickLabel',{'16','32','64','128','256','512'},'FontSize',FSZ);
 xlabel('OSR'); ylabel('SQNR na banda [dB]');
 title('Ganho de SQNR com OSR: 1a vs 2a Ordem (A = 0,50)');
-legend({sprintf('2a ordem teorico: 15 dB/oitava'), ...
+legend({'Input 16b (piso de entrada, +3,0 dB/oit)', ...
+        sprintf('2a ordem teorico: 15 dB/oitava'), ...
         sprintf('2a ordem medido: %.2f dB/oitava', p2(1)), ...
         sprintf('1a ordem teorico: 9 dB/oitava'), ...
         sprintf('1a ordem medido: %.2f dB/oitava', p1(1))}, ...
        'Location','northwest','FontSize',FSZ-1);
-xlim([24 340]); ylim([30 110]);
+xlim([14 600]); ylim([25 130]);
 
 set(f12,'PaperUnits','inches','PaperPosition',[0 0 6.4 4.5]);
 print(f12,'-dpng','-r300',fullfile(dfig,'fig12_sqnr_osr_ordem1x2.png'));

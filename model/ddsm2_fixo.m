@@ -39,7 +39,7 @@ snr_piso = snr_banda(x / A, N, K, OSR);   % a propria senoide: limite da medida
 fprintf('\n[A] ponto flutuante, A = %.2f, OSR = %d\n', A, OSR);
 fprintf('  SNR medido        = %.1f dB\n', snr_flut);
 fprintf('  modelo branco     = %.1f dB\n', 10*log10(A^2/2 / Pn_teo));
-fprintf('  piso da medida    = %.1f dB (SNR da senoide ideal: vazamento da janela)\n', snr_piso);
+fprintf('  piso da medida    = %.1f dB (SNR da senoide ideal com Blackman-Harris periodica)\n', snr_piso);
 
 %% B. ponto fixo x ponto flutuante, mesma entrada quantizada
 u  = max(min(round(A*FS*sin(2*pi*K*n/N)), FS-1), -FS);

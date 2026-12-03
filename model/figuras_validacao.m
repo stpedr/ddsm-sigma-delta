@@ -25,16 +25,16 @@ LW = 1.4;  MS = 7;  FSZ = 11;   % espessura, marcador, fonte
 %  ruido. Por isso as quatro medidas saem do MESMO bitstream.
 
 y_bip = 2*y - 1;
-P_all = abs(fft(y_bip .* hann(N).')).^2;  P_all = P_all(1:N/2);
-bin_tom = (K+1) + (-3:3);
+n_idx = 0:N-1;
+w_bh = 0.35875 - 0.48829*cos(2*pi*n_idx/N) + 0.14128*cos(4*pi*n_idx/N) - 0.01168*cos(6*pi*n_idx/N);
+P_all = abs(fft(y_bip .* w_bh)).^2;  P_all = P_all(1:N/2);
 
-osr_v  = [32 64 128 256];
+osr_v  = [16 32 64 128 256 512];
 snr_v  = zeros(size(osr_v));
+snr_in = zeros(size(osr_v));
 for j = 1:numel(osr_v)
-    bb = 2 : floor(N/(2*osr_v(j)));
-    Ps = sum(P_all(bin_tom));
-    Pn = sum(P_all(bb)) - sum(P_all(intersect(bin_tom, bb)));
-    snr_v(j) = 10*log10(Ps/Pn);
+    snr_v(j)  = snr_banda(y_bip,  N, K, osr_v(j));
+    snr_in(j) = snr_banda(u / FS, N, K, osr_v(j));
 end
 
 % Reta teorica: 9 dB por oitava (30 dB/decada), ancorada no primeiro ponto.
@@ -45,17 +45,19 @@ teo = snr_v(1) + 30*log10(osr_v/osr_v(1));
 p = polyfit(log2(osr_v), snr_v, 1);
 
 f1 = figure('Color','w','Position',[100 100 560 420]);
-semilogx(osr_v, teo, '--', 'LineWidth', LW, 'Color', [0.55 0.55 0.55]); hold on;
+semilogx(osr_v, snr_in, 'k--', 'LineWidth', LW, 'MarkerSize', MS-1); hold on;
+semilogx(osr_v, teo, '--', 'LineWidth', LW, 'Color', [0.55 0.55 0.55]);
 semilogx(osr_v, snr_v, 'o-', 'LineWidth', LW, 'MarkerSize', MS, ...
          'MarkerFaceColor', 'w');
 grid on; box on;
-set(gca,'XTick',osr_v,'XTickLabel',{'32','64','128','256'},'FontSize',FSZ);
+set(gca,'XTick',osr_v,'XTickLabel',{'16','32','64','128','256','512'},'FontSize',FSZ);
 xlabel('OSR'); ylabel('SQNR na banda [dB]');
 title('Ganho de SQNR com a sobreamostragem');
-legend({'teorico: 9 dB/oitava', ...
+legend({'Input 16b (piso da entrada, +3 dB/oit)', ...
+        'teorico: 9 dB/oitava', ...
         sprintf('medido: %.1f dB/oitava', p(1))}, ...
        'Location','northwest','FontSize',FSZ-1);
-xlim([24 340]);
+xlim([14 600]); ylim([25 130]);
 
 set(f1,'PaperUnits','inches','PaperPosition',[0 0 5.6 4.2]);
 print(f1,'-dpng','-r300',fullfile(dfig,'fig1_sqnr_osr.png'));

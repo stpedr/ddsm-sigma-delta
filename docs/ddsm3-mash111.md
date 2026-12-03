@@ -139,30 +139,69 @@ Como cada estágio é um modulador de 1ª ordem autônomo, sua estabilidade é a
 
 ### A. Desempenho com Senoide (SQNR × OSR e Espectro)
 
-Medições realizadas com janela Blackman-Harris de 4 termos ($-92\text{ dB}$ de atenuação nos lóbulos laterais, eliminando o vazamento espectral presente na janela de Hann):
+Medições realizadas com janela Blackman-Harris periódica de 4 termos (denominador $N$, $-92\text{ dB}$ de lóbulos laterais, piso instrumental $>307\text{ dB}$):
 
-| Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2` CIFB) | 3ª Ordem (MASH 1-1-1, 16b) | 3ª Ordem (MASH, Float) | Ganho MASH 16b vs 1ª | Ganho MASH 16b vs 2ª |
+| Métrica | Piso `Input 16b` ($u/\text{FS}$) | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2` CIFB) | 3ª Ordem MASH (Entrada 16b) | 3ª Ordem MASH (Entrada Float) | Ganho MASH 16b vs 2ª |
 |---|---|---|---|---|---|---|
-| **SQNR em OSR = 16** | 31,8 dB (5,0 bits) | 40,0 dB (6,4 bits) | **58,2 dB (9,4 bits)** | 58,6 dB (9,4 bits) | **+26,4 dB** (+4,4 bits) | **+18,2 dB** (+3,0 bits) |
-| **SQNR em OSR = 32** | 39,0 dB (6,2 bits) | 55,1 dB (8,9 bits) | **80,1 dB (13,0 bits)**| 79,7 dB (12,9 bits) | **+41,1 dB** (+6,8 bits) | **+25,0 dB** (+4,1 bits) |
-| **SQNR em OSR = 64** | 46,6 dB (7,4 bits) | 70,7 dB (11,4 bits) | **100,1 dB (16,3 bits) [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação e filtragem para fora do bloco medido]** | 101,0 dB (16,5 bits) | **+53,5 dB** (+8,9 bits) | **+29,4 dB** (+4,9 bits) |
-| **SQNR em OSR = 128**| 55,0 dB (8,8 bits) | 85,4 dB (13,9 bits) | **112,2 dB (18,3 bits)\*\*** | 123,1 dB (20,2 bits) | **+57,2 dB** (+9,5 bits) | **+26,8 dB** (+4,4 bits) |
-| **SQNR em OSR = 256**| 64,9 dB (10,5 bits)| 98,2 dB (16,0 bits) | **116,0 dB (19,0 bits)\*\*** | 145,2 dB (23,8 bits) | **+51,1 dB** (+8,5 bits) | **+17,8 dB** (+3,0 bits) |
-| **Declive SQNR** | **8,9 dB/oit** [16..512] | **15,0 dB/oit** [16..512] | **21,0 dB/oit** [16..64] | **21,3 dB/oit** [16..256] | — | — |
-| **Declive da PSD** | 20 dB/década | 40 dB/década | **60 dB/década** | **60 dB/década** | — | — |
+| **SQNR em OSR = 16** | 104,26 dB | 31,85 dB (5,0 bits) | 40,04 dB (6,4 bits) | **58,21 dB (9,4 bits)** | 58,61 dB (9,4 bits) | **+18,2 dB** (+3,0 bits) |
+| **SQNR em OSR = 32** | 107,18 dB | 39,01 dB (6,2 bits) | 55,14 dB (8,9 bits) | **80,13 dB (13,0 bits)**| 79,68 dB (12,9 bits) | **+25,0 dB** (+4,1 bits) |
+| **SQNR @ OSR = 64 (Entrada 16 bits)** | **110,18 dB** | **46,60 dB (7,4 bits)** | **70,69 dB (11,4 bits)** | **100,12 dB (16,3 bits) [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação e filtragem para fora do bloco medido]** | 100,95 dB (16,5 bits) | **+29,4 dB** (+4,9 bits) |
+| **SQNR em OSR = 128**| 112,93 dB | 55,03 dB (8,8 bits) | 85,44 dB (13,9 bits) | **112,19 dB (18,3 bits)\*\*** | 123,10 dB (20,2 bits) | **+26,8 dB** (+4,4 bits) |
+| **SQNR em OSR = 256**| 116,07 dB | 64,88 dB (10,5 bits)| 98,19 dB (16,0 bits) | **116,00 dB (19,0 bits)\*\*** | 144,04 dB (23,6 bits) | **+17,8 dB** (+3,0 bits) |
+| **SQNR em OSR = 512**| 119,78 dB | 76,66 dB (12,4 bits)| 116,02 dB (19,0 bits)| **119,74 dB (19,6 bits)\*\*** | 163,35 dB (26,8 bits) | **+3,7 dB** (+0,6 bits) |
+| **Inclinação da NTF [OSR 16..512] (Entrada Float)** | **3,06 dB/oit** (teo: 3,01) | **8,83 dB/oit** (teo: 9,00)\* | **14,96 dB/oit** (teo: 15,00) | 12,21 dB/oit (limitado por $W_{\text{IN}}=16$; 20,96 em [16..64]) | **21,11 dB/oit** (teo: 21,07) | — |
+| **Declive da PSD** | 0 dB/década (branco) | 20 dB/década | 40 dB/década | **60 dB/década** | **60 dB/década** | — |
 
-\*\*: *Nota sobre o teto em OSR $\ge 128$ no hardware:* Como o modulador possui $\text{STF}(z) = z^{-3}$, o ruído de quantização não conformado da própria palavra de entrada digital de 16 bits ($W_{IN}=16$) passa diretamente para a saída, gerando um piso unshaped de $\sim 112\text{ dB}$ em OSR 128 e $\sim 116\text{ dB}$ em OSR 256 ($+3\text{ dB/oitava}$). Com estímulo contínuo ideal (Float), a NTF de 3ª ordem é estritamente linear até OSR 256, alcançando 145,2 dB com taxa de **21,3 dB/oitava**.
+\*: *Na 1ª ordem, mesmo com estímulo em ponto flutuante não quantizado (`u_flt`), a inclinação em OSR baixo ([16..64]) é de 7,28 dB/oitava (convergindo para 9,36 dB/oitava em [32..512] e 8,83 dB/oitava na faixa completa [16..512]). Trata-se de comportamento físico real do modulador de 1ª ordem (correlação do erro do quantizador de 1 bit com o sinal senoidal em OSR baixo), e não de artefato de janela ou de quantização de entrada.*  
+\*\*: *Com entrada de 16 bits ($W_{\text{IN}}=16$), o MASH atinge exatamente o piso de quantização da palavra de entrada `Input 16b` a partir de OSR=128 (ver Seção 5.B abaixo).*
 
 Figuras geradas:
-- `figs/fig18_sqnr_ordem1x2x3.png`: Confronto do SQNR em função do OSR destacando a inclinação de 21,1 dB/oitava na faixa nominal.
+- `figs/fig18_sqnr_ordem1x2x3.png`: Confronto do SQNR em função do OSR com a curva teto `Input 16b` e a curva `MASH (Entrada Float)`.
 - `figs/fig19_psd_ordem1x2x3.png`: Confronto da PSD comprovando as assinaturas espectrais de 20, 40 e 60 dB/década.
 
-### B. Comportamento sob Entrada DC e Tons *Idle*
+### B. Regra de Casamento de Palavra de Entrada ($W_{\text{IN}}$ Mínimo vs Ordem e OSR)
+
+Em um modulador $\Delta\Sigma$ **digital** (DDSM), o sinal de entrada $u[n]$ já chega discretizado em uma palavra inteira de $W_{\text{IN}}$ bits com sinal ($\text{FS} = 2^{W_{\text{IN}}-1}$, passo $\Delta_{\text{in}} = 2^{-(W_{\text{IN}}-1)}$). Como todas as arquiteturas possuem ganho unitário de sinal na banda ($|\text{STF}(e^{j\omega})| = 1$, i.e., $z^{-1}$, $z^{-2}$ ou $z^{-3}$), o erro de arredondamento da própria palavra de entrada $e_{\text{in}}[n] = u[n]/\text{FS} - x_{\text{ideal}}[n]$ atravessa o modulador **sem qualquer conformação espectral (*unshaped*)**.
+
+#### 1. Leis de Escala Opostas em Função do OSR
+1. **Piso da palavra de entrada (`Input 16b`):** distribuído uniformemente em $[0, f_s/2]$ com potência total $\Delta_{\text{in}}^2/12 = 2^{-2W_{\text{IN}}}/3$. Na banda útil $[0, f_s/(2\cdot\text{OSR})]$, sua potência cai com $1/\text{OSR}$, de modo que o teto de SQNR imposto pela entrada cresce a apenas **3,01 dB/oitava**:
+   $$\text{SQNR}_{\text{in,dB}}(W_{\text{IN}}, A, \text{OSR}) = 6,0206\,W_{\text{IN}} + 1,7609 + 20\log_{10}(A) + 10\log_{10}(\text{OSR})$$
+   Para $W_{\text{IN}} = 16$ e $A = 0,50$ ($-6,02\text{ dBFS}$): $\text{SQNR}_{\text{in,dB}} = 92,07 + 3,0103\log_2(\text{OSR})\text{ dB}$ (`104,26 / 107,18 / 110,18 / 112,93 / 116,07 / 119,78 dB` medidos para OSR `16..512`).
+2. **Ruído de quantização conformado pelo modulador:** para ordem $L$ com $\text{NTF}(z) = (1 - z^{-1})^L$ e passo interno $\Delta_q = 2$, a potência de ruído conformado na banda cai a **$(6L + 3)\text{ dB/oitava}$**:
+   $$\text{SQNR}_{\text{mod,dB}}(L, A, \text{OSR}) = 1,7609 + 20\log_{10}(A) + 10\log_{10}(2L + 1) - 20L\log_{10}(\pi) + 10(2L + 1)\log_{10}(\text{OSR})$$
+3. **Cruzamento inevitável:** a diferença entre o piso da entrada e o ruído conformado encolhe à razão de **$6L\text{ dB/oitava}$** ($L$ bits por oitava de OSR). Acima de um OSR crítico, o piso da entrada sempre domina: **aumentar a ordem $L$ do modulador não traz qualquer ganho de SQNR — apenas aumentar $W_{\text{IN}}$ desloca esse teto**.
+   - Para o MASH ($L=3$) com $W_{\text{IN}} = 16$ e $A = 0,50\text{ FS}$, em **OSR = 64** o piso da entrada está em $110,18\text{ dB}$ contra $100,95\text{ dB}$ da NTF: há uma **folga de $\sim 9,2\text{ dB}$ ($\sim 10\text{ dB}$)**, causando perda de apenas $0,83\text{ dB}$ ($100,95 \to 100,12\text{ dB}$).
+   - Ao dobrar para **OSR = 128**, o ruído do MASH cai $21,1\text{ dB}$ (para $123,10\text{ dB}$), enquanto o piso de 16 bits sobe apenas $3,0\text{ dB}$ (para $112,93\text{ dB}$): **a folga se esgota completamente** (déficit de $-10,2\text{ dB}$) e o sistema trava no piso da entrada ($112,19\text{ dB}$ em OSR 128; $116,00\text{ dB}$ em OSR 256; $119,74\text{ dB}$ em OSR 512).
+
+#### 2. Dedução da Expressão Analítica de $W_{\text{IN},\min}$
+Para que o piso de quantização da entrada fique pelo menos $M_{\text{dB}}$ decibéis acima do SQNR intrínseco do modulador ($\text{SQNR}_{\text{in,dB}} \ge \text{SQNR}_{\text{mod,dB}} + M_{\text{dB}}$, limitando a degradação total do sistema a $\Delta\text{SQNR} \le 10\log_{10}(1 + 10^{-M_{\text{dB}}/10})$), igualam-se as duas expressões. Notavelmente, os termos de amplitude $1,7609 + 20\log_{10}(A)$ e uma potência de $10\log_{10}(\text{OSR})$ **cancelam-se exatamente**:
+
+$$6,0206\,W_{\text{IN}} \ge 20L\log_{10}\!\left(\frac{\text{OSR}}{\pi}\right) + 10\log_{10}(2L + 1) + M_{\text{dB}}$$
+
+Dividindo por $20\log_{10}(2) \approx 6,0206$, obtém-se a **regra fechada de dimensionamento de $W_{\text{IN}}$**:
+
+$$\boxed{W_{\text{IN},\min}(L, \text{OSR}, M_{\text{dB}}) = \left\lceil L\,\log_2\!\left(\frac{\text{OSR}}{\pi}\right) + \frac{1}{2}\log_2(2L + 1) + \frac{M_{\text{dB}}}{6,0206} \right\rceil}$$
+
+Ou, diretamente em função do $\text{SQNR}_{\text{mod,dB}}$ medido com entrada em ponto flutuante na amplitude $A$:
+$$W_{\text{IN},\min} = \left\lceil \frac{\text{SQNR}_{\text{mod,dB}}(L, A, \text{OSR}) - 1,7609 - 20\log_{10}(A) - 10\log_{10}(\text{OSR}) + M_{\text{dB}}}{6,0206} \right\rceil$$
+
+Cada oitava adicional de OSR exige exatamente **$+L$ bits** adicionais em $W_{\text{IN}}$.
+
+#### 3. Tabela de $W_{\text{IN}}$ Recomendado ($M_{\text{dB}} = 10\text{ dB} \implies \text{perda} \le 0,41\text{ dB}$)
+
+| Arquitetura | Ordem $L$ | OSR = 64 ($\text{SQNR}_{\text{flt}}$ / $W_{\text{IN}}$ rec.) | OSR = 128 ($\text{SQNR}_{\text{flt}}$ / $W_{\text{IN}}$ rec.) | OSR = 256 ($\text{SQNR}_{\text{flt}}$ / $W_{\text{IN}}$ rec.) | Situação com $W_{\text{IN}} = 16\text{ bits}$ |
+|---|---|---|---|---|---|
+| **1ª Ordem (`ddsm1`)** | $L = 1$ | 46,2 dB $\to$ **8 bits** (teo: 7b) | 54,6 dB $\to$ **8 bits** (teo: 8b) | 64,5 dB $\to$ **10 bits** (teo: 9b) | Folga $\ge +51\text{ dB}$ até OSR 256 |
+| **2ª Ordem CIFB (`ddsm2`)** | $L = 2$ | 70,1 dB $\to$ **12 bits** (teo: 12b) | 85,5 dB $\to$ **14 bits** (teo: 14b) | 99,1 dB $\to$ **16 bits** (teo: 16b) | Folga $+17\text{ dB}$ em OSR 256 (cruza em OSR 512) |
+| **2ª Ordem EF (`ddsm_ef2`)** | $L = 2$ | 68,7 dB $\to$ **12 bits** (teo: 12b) | 84,9 dB $\to$ **14 bits** (teo: 14b) | 97,9 dB $\to$ **16 bits** (teo: 16b) | Folga $+18\text{ dB}$ em OSR 256 (cruza em OSR 512) |
+| **3ª Ordem MASH (`ddsm_mash111`)** | $L = 3$ | 101,0 dB $\to$ **17 bits** (teo: 17b) | 123,1 dB $\to$ **20 bits** (teo: 20b) | 144,0 dB $\to$ **23 bits** (teo: 23b) | Folga $\sim 9,2\text{ dB}$ em OSR 64; **saturado pelo piso de entrada em OSR $\ge 128$** |
+
+### C. Comportamento sob Entrada DC e Tons *Idle*
 - Em $x = 0$: ruído na banda de **−86,8 dBFS** (contra −39,3 dBFS na 1ª ordem e −74,4 dBFS na 2ª ordem).
 - Em frações simples ($x = 1/2, 1/4, 3/4$): ruído na banda de **−96,3 dBFS**.
 - O MASH 1-1-1 reduz o ruído de tons *idle* em mais de **47 dB** em relação à 1ª ordem e mais de **20 dB** em relação à 2ª ordem.
 
-### C. Resumo Comparativo de Hardware
+### D. Resumo Comparativo de Hardware
 
 | Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2`) | 3ª Ordem (MASH 1-1-1) | Vantagem Arquitetural |
 |---|---|---|---|---|

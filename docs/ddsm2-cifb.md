@@ -178,10 +178,11 @@ y_r ← (w2 ≥ 0)                 (w2 DEPOIS da atualização)
 | verificação | resultado |
 |---|---|
 | ponto fixo × ponto flutuante, mesma entrada quantizada | **0 divergências** em 65 536 amostras |
-| SNR, ponto flutuante (entrada não quantizada) | 70,2 dB |
-| SNR, ponto fixo | 70,7 dB |
+| SNR, ponto flutuante (entrada não quantizada) | 70,1 dB |
+| SNR, ponto fixo (entrada 16 bits) | 70,7 dB |
 | SNR, modelo de ruído branco | 73,2 dB |
-| piso da própria medida (SNR da senoide ideal pela mesma rotina) | 116,0 dB |
+| piso da própria medida (SNR da senoide ideal pela mesma rotina) | **319,2 dB** (Blackman-Harris periódica de 4 termos, denominador $N$; ver nota abaixo sobre os 116,0 dB anteriores) |
+| piso de quantização da entrada de 16 bits (`Input 16b`, $u/\text{FS}$) | **110,2 dB** (+3,0 dB/oitava) |
 | atraso pela fase do tom (amostras do modelo) | 1ª ordem −0,031; 2ª ordem 0,969 |
 | latência em ciclos (+1 do registro de saída) | 1ª ordem 1; 2ª ordem **2** |
 | controle do alarme (larguras de 16 bits de propósito) | dispara em i = 1; saída idêntica à da execução larga |
@@ -192,9 +193,18 @@ y_r ← (w2 ≥ 0)                 (w2 DEPOIS da atualização)
   confirma por medida a equivalência derivada na seção 1.
 - **SNR 2,5 a 3 dB abaixo do modelo branco.** Na 1ª ordem a medida ficou 1,8 dB
   *acima* do modelo. O modelo branco com k = 1 é só uma referência; a diferença é
-  um dado a acompanhar na etapa 5 (SQNR × OSR e espectro), não um defeito. O piso
-  da medida, em 116 dB, está 45 dB abaixo, então a janela não limita o valor
-  medido.
+  um dado a acompanhar na etapa 5 (SQNR × OSR e espectro), não um defeito.
+- **Correção do piso instrumental (116,0 dB → 319,2 dB):** o valor de 116,0 dB
+  registrado anteriormente como "piso da própria medida" não era propriedade da FFT
+  nem da coerência do tom, mas um artefato de usar `hann(N)` na convenção padrão
+  **simétrica** (denominador $N-1$). Uma janela com denominador $N-1$ não é
+  ortogonal à base da DFT de $N$ pontos e introduz um degrau de fase nas bordas que
+  faz o próprio tom coerente vazar a $-115,97\text{ dB}$ na banda. Ao adotar em
+  [`model/snr_banda.m`](file:///c:/Users/pedro/ufam/CI/Repo%20CI%20Inovador/ddsm-sigma-delta/ddsm-sigma-delta/model/snr_banda.m) a janela Blackman-Harris de 4 termos **periódica**
+  (*DFT-even*, denominador $N$, lóbulos laterais em $-92\text{ dB}$), o tom coerente
+  é estritamente ortogonal fora de $K \pm 3$ e o piso instrumental da rotina sobe
+  para **319,2 dB** em OSR=64 (>307 dB de OSR 16 a 512). O verdadeiro teto físico da
+  entrada quantizada de 16 bits é o piso `Input 16b` (**110,2 dB** em OSR=64).
 - **Latência:** o atraso medido é de 1 amostra a mais que na 1ª ordem, com o
   mesmo deslocamento fracionário (−0,03) nas duas, que vem da própria medida de
   fase. A STF z⁻² da seção 1 corresponde a 2 ciclos de clock entre a entrada e a
@@ -237,12 +247,12 @@ larguras provisórias de 32 bits, sem saturação; estouro dessa faixa é alarme
 
 | A | max&#124;w1&#124; / FS | max&#124;w2&#124; / FS | razão w2/w1 | SNR (OSR 64) | 1ª ordem: max&#124;acc&#124; / FS |
 |---|---|---|---|---|---|
-| 0,10 | 1,96 | 2,85 | 1,45 | 57,8 dB | 1,10 |
-| 0,30 | 2,22 | 3,18 | 1,43 | 67,3 dB | 1,30 |
+| 0,10 | 1,96 | 2,85 | 1,45 | 58,2 dB | 1,10 |
+| 0,30 | 2,22 | 3,18 | 1,43 | 67,4 dB | 1,30 |
 | 0,50 | 2,70 | 4,07 | 1,51 | 70,7 dB | 1,50 |
-| 0,70 | 3,08 | 5,88 | 1,91 | **71,3 dB** (máximo) | 1,70 |
-| 0,80 | 3,33 | 7,73 | 2,32 | 70,9 dB | 1,80 |
-| 0,90 | 3,18 | 10,85 | 3,05 | 68,8 dB | 1,90 |
+| 0,70 | 3,08 | 5,88 | 1,91 | **71,4 dB** (máximo) | 1,70 |
+| 0,80 | 3,33 | 7,73 | 2,32 | 71,0 dB | 1,80 |
+| 0,90 | 3,18 | 10,85 | 3,05 | 68,6 dB | 1,90 |
 | 0,95 | 3,14 | 15,54 | 4,95 | 61,1 dB | 1,95 |
 | 0,98 | 3,72 | 40,10 | 10,35 | 46,2 dB | 1,98 |
 | 1,00 | 4,61 | 131,71 | 27,79 | 35,1 dB | 2,00 |
@@ -255,8 +265,8 @@ janela de 2¹⁶.
   grade, até o fundo de escala (pico de 32 767 LSB), com tempo de recuperação 0.
   A recuperação foi monotônica (trivialmente: todas recuperam), e a bisseção não
   teve fronteira para buscar.
-- **Sobrecarga de desempenho:** o SNR é máximo em A = 0,70 (71,3 dB), fica a até
-  3 dB do máximo até A = 0,90 (68,8 dB) e cai rápido depois: 61,1 dB em 0,95 e
+- **Sobrecarga de desempenho:** o SNR é máximo em A = 0,70 (71,4 dB), fica a até
+  3 dB do máximo até A = 0,90 (68,6 dB) e cai rápido depois: 61,1 dB em 0,95 e
   35,1 dB em 1,00. Nessa mesma faixa, a excursão de w2 cresce rápido.
 
 **DC (39 códigos, dos dois sinais, finos junto a ±FS):**
@@ -388,10 +398,10 @@ operação normal nem cria equilíbrios presos:
      (zero casos presos).
 
 3. **Efeito no desempenho dentro da faixa:**
-   - Medida de SNR em $A = 0,50$ e $A = 0,90$ ($N = 2^{16}$, $OSR = 64$):
-     - $A = 0,50$: SNR sem saturação $70,6854\text{ dB}$ vs com saturação $70,6854\text{ dB}$
+   - Medida de SNR em $A = 0,50$ e $A = 0,90$ ($N = 2^{16}$, $OSR = 64$, Blackman-Harris periódica):
+     - $A = 0,50$: SNR sem saturação $70,6894\text{ dB}$ vs com saturação $70,6894\text{ dB}$
        ($\Delta = 0,0000\text{ dB}$; 0 bits divergentes em 65 536 amostras).
-     - $A = 0,90$: SNR sem saturação $68,7819\text{ dB}$ vs com saturação $68,7819\text{ dB}$
+     - $A = 0,90$: SNR sem saturação $68,5890\text{ dB}$ vs com saturação $68,5890\text{ dB}$
        ($\Delta = 0,0000\text{ dB}$; 0 bits divergentes em 65 536 amostras).
    - O modelo saturado preserva integralmente o comportamento do laço.
 
@@ -491,18 +501,20 @@ As mesmas medidas exatas da 1ª ordem foram executadas para a 2ª ordem, sem ada
 
 Scripts: `model/ddsm2_figuras_validacao.m`, figuras `figs/fig12_sqnr_osr_ordem1x2.png`, `figs/fig13_psd_ordem1x2.png` e `figs/fig14_excursao_w1_w2.png`.
 
-| Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2`) | Ganho / Vantagem |
-|---|---|---|---|
-| **SQNR em OSR = 32** | 39,0 dB (6,2 bits) | **55,1 dB** (8,9 bits) | **+16,1 dB** (+2,7 bits) |
-| **SQNR em OSR = 64** | 46,6 dB (7,4 bits) | **70,7 dB** (11,4 bits) | **+24,1 dB** (+4,0 bits) |
-| **SQNR em OSR = 128** | 55,0 dB (8,8 bits) | **85,4 dB** (13,9 bits) | **+30,4 dB** (+5,1 bits) |
-| **SQNR em OSR = 256** | 64,9 dB (10,5 bits) | **98,2 dB** (16,0 bits) | **+33,3 dB** (+5,5 bits) |
-| **SQNR em OSR = 512** | 76,7 dB (12,4 bits) | **116,0 dB** (19,0 bits) | **+39,3 dB** (+6,6 bits) |
-| **Inclinação [OSR 16..512] (BH-4)** | **8,9 dB/oitava** (teo: 9,0) | **15,0 dB/oitava** (teo: 15,0) | Confirma ganho teórico sem vazamento |
-| **Inclinação da PSD** | 20 dB/década | **40 dB/década** | Assinatura $\text{NTF} = (1 - z^{-1})^2$ |
+| Métrica | Piso `Input 16b` ($u/\text{FS}$) | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2`) | Ganho 2ª vs 1ª |
+|---|---|---|---|---|
+| **SQNR em OSR = 16 (Entrada 16b)** | 104,3 dB | 31,9 dB (5,0 bits) | **40,0 dB** (6,4 bits) | **+8,2 dB** (+1,4 bits) |
+| **SQNR em OSR = 32 (Entrada 16b)** | 107,2 dB | 39,0 dB (6,2 bits) | **55,1 dB** (8,9 bits) | **+16,1 dB** (+2,7 bits) |
+| **SQNR em OSR = 64 (Entrada 16b)** | 110,2 dB | 46,6 dB (7,4 bits) | **70,7 dB** (11,4 bits) | **+24,1 dB** (+4,0 bits) |
+| **SQNR em OSR = 128 (Entrada 16b)** | 112,9 dB | 55,0 dB (8,8 bits) | **85,4 dB** (13,9 bits) | **+30,4 dB** (+5,1 bits) |
+| **SQNR em OSR = 256 (Entrada 16b)** | 116,1 dB | 64,9 dB (10,5 bits) | **98,2 dB** (16,0 bits) | **+33,3 dB** (+5,5 bits) |
+| **SQNR em OSR = 512 (Entrada 16b)** | 119,8 dB | 76,7 dB (12,4 bits) | **116,0 dB** (19,0 bits) | **+39,3 dB** (+6,6 bits) |
+| **Inclinação da NTF [OSR 16..512] (Entrada Float)** | 3,1 dB/oitava (teo: 3,0) | **8,8 dB/oitava** (8,83; teo: 9,0)\* | **15,0 dB/oitava** (14,96; teo: 15,0) | Confirma ganho intrínseco da NTF |
+| **Inclinação da PSD** | 0 dB/década (branco) | 20 dB/década | **40 dB/década** | Assinatura $\text{NTF} = (1 - z^{-1})^2$ |
 
-- **Ganho de SQNR:** para o OSR nominal de 64, a 2ª ordem oferece **24,1 dB a mais** de faixa dinâmica (~4 bits efetivos adicionais), atingindo 70,7 dB (ENOB = 11,4 bits).
-- **Inclinação da sobreamostragem:** sob a janela Blackman-Harris de 4 termos ($-92\text{ dB}$ de atenuação em lóbulos laterais, eliminando o vazamento espectral da janela de Hann), a regressão linear do SQNR em $\log_2(\text{OSR})$ na faixa ampla OSR [16..512] atinge **14,97 dB/oitava** (teórico: 15,00 dB/oitava). Na 1ª ordem, a taxa atinge **8,86 dB/oitava** (teórico: 9,00 dB/oitava).
+- **Ganho de SQNR do sistema (Entrada 16 bits):** para o OSR nominal de 64, a 2ª ordem oferece **24,1 dB a mais** de faixa dinâmica (~4 bits efetivos adicionais), atingindo 70,7 dB (ENOB = 11,4 bits).
+- **Inclinação intrínseca da NTF (Entrada em Ponto Flutuante, OSR [16..512]):** avaliando o modulador com estímulo contínuo `u_flt = A*FS*sin(...)` e janela Blackman-Harris periódica de 4 termos ($-92\text{ dB}$ de lóbulos laterais), a regressão em $\log_2(\text{OSR})$ na faixa ampla OSR [16..512] atinge **14,96 dB/oitava** (teórico: 15,00 dB/oitava; com entrada de 16 bits mede 14,97 dB/oitava, saltando de 112,61 dB sob `hann(N)` para **116,02 dB** em OSR=512).
+- \* **Comportamento real da 1ª ordem em OSR baixo:** mesmo com entrada em ponto flutuante não quantizada, a 1ª ordem apresenta inclinação de 7,28 dB/oitava em OSR [16..64] (`31,63 -> 38,46 -> 46,19 dB`) e 9,36 dB/oitava em OSR [32..512], resultando em **8,83 dB/oitava** na faixa completa [16..512] (8,86 dB/oitava com entrada de 16 bits). Isso não é artefato de janela nem de quantização da entrada, mas comportamento físico real do modulador de 1ª ordem com quantizador de 1 bit (correlação determinística do erro de quantização com o sinal senoidal em OSR baixo).
 - **Assinatura da NTF:** a densidade espectral de potência (PSD) exibe claramente o declive de 40 dB/década, derrubando o ruído na banda audível em mais de 30 dB em relação à 1ª ordem.
 
 ### B. Tons idle com entrada DC (panorama e zooms)

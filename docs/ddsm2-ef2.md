@@ -111,22 +111,24 @@ Comparação exata ciclo a ciclo contra os 10 vetores de referência gerados pel
 
 Comparativo entre as 4 arquiteturas sob a mesma tecnologia (SkyWater Sky130 HD) e estímulos padronizados ($A=0,50$, $OSR=64$, $N=65536$, janela Blackman-Harris de 4 termos com $-92\text{ dB}$ de lóbulos laterais eliminando vazamento espectral):
 
-| Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem CIFB (`ddsm2`) | 2ª Ordem EF (`ddsm_ef2`) | 3ª Ordem MASH (`ddsm_mash111`) |
-|---|---|---|---|---|
-| **NTF** | $(1 - z^{-1})$ | $(1 - z^{-1})^2$ | $(1 - z^{-1})^2$ | $(1 - z^{-1})^3$ |
-| **Declive PSD** | 20 dB/década | 40 dB/década | 40 dB/década | 60 dB/década |
-| **Declive SQNR (Faixa Linear)** | **8,9 dB/oitava** [16..512] | **15,0 dB/oitava** [16..512] | **15,0 dB/oitava** [16..512] | **21,0 dB/oitava** [16..64]\*\* (21,3 em [16..256] Float) |
-| **SQNR @ OSR=64** | 46,6 dB (7,4 bits) | 70,7 dB (11,4 bits) | **70,2 dB (11,4 bits)** | **100,1 dB (16,3 bits) [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação e filtragem para fora do bloco medido]** |
-| **Células (Sky130 HD)** | 169 | 398 | **385 (-3,3% células)** | 660 |
-| **Área Física Sky130** | 1.447,6 µm² | 3.593,0 µm² | **3.361,8 µm² (-6,4% área)** | 5.353,9 µm² |
-| **f_max (Sky130 HD)** | 145,3 MHz* | 170,1 MHz* | 120,0 MHz* | 168,6 MHz* |
-| **Potência @ 100 MHz [Vectorless]** | 0,37 mW [Vectorless] | 1,37 mW [Vectorless] | 1,56 mW [Vectorless] | 3,27 mW [Vectorless] |
-| **Flip-Flops** | 20 | 42 | **44** | 64 |
-| **Tempo Desaturação**| 0 ciclos | ~25 ciclos | **1 ciclo** | 0 ciclos (incondicional) |
-| **Saída** | 1 bit | 1 bit | 1 bit | 4 bits (8 níveis) |
+| Métrica | Piso `Input 16b` ($u/\text{FS}$) | 1ª Ordem (`ddsm1`) | 2ª Ordem CIFB (`ddsm2`) | 2ª Ordem EF (`ddsm_ef2`) | 3ª Ordem MASH (`ddsm_mash111`) |
+|---|---|---|---|---|---|
+| **NTF** | $1$ (unshaped) | $(1 - z^{-1})$ | $(1 - z^{-1})^2$ | $(1 - z^{-1})^2$ | $(1 - z^{-1})^3$ |
+| **Declive PSD** | 0 dB/década (branco) | 20 dB/década | 40 dB/década | 40 dB/década | 60 dB/década |
+| **Inclinação da NTF [OSR 16..512] (Entrada Float)** | **3,06 dB/oitava** (teo: 3,01) | **8,83 dB/oitava** (teo: 9,00)\*\* | **14,96 dB/oitava** (teo: 15,00) | **15,10 dB/oitava** (teo: 15,00) | **21,11 dB/oitava** (teo: 21,07) |
+| **SQNR @ OSR=64 (Entrada 16 bits)** | **110,2 dB** | 46,6 dB (7,4 bits) | 70,7 dB (11,4 bits) | **70,2 dB (11,4 bits)** | **100,1 dB (16,3 bits) [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação e filtragem para fora do bloco medido]** |
+| **SQNR @ OSR=256 (Entrada 16 bits)** | **116,1 dB** | 64,9 dB (10,5 bits) | 98,2 dB (16,0 bits) | **97,8 dB (16,0 bits)** | **116,0 dB (limitado por `Input 16b`; 144,0 dB Float)** |
+| **SQNR @ OSR=512 (Entrada 16 bits)** | **119,8 dB** | 76,7 dB (12,4 bits) | 116,0 dB (19,0 bits) | **116,8 dB (19,1 bits)** | **119,7 dB (limitado por `Input 16b`; 163,4 dB Float)** |
+| **Células (Sky130 HD)** | — | 169 | 398 | **385 (-3,3% células)** | 660 |
+| **Área Física Sky130** | — | 1.447,6 µm² | 3.593,0 µm² | **3.361,8 µm² (-6,4% área)** | 5.353,9 µm² |
+| **f_max (Sky130 HD)** | — | 145,3 MHz* | 170,1 MHz* | 120,0 MHz* | 168,6 MHz* |
+| **Potência @ 100 MHz [Vectorless]** | — | 0,37 mW [Vectorless] | 1,37 mW [Vectorless] | 1,56 mW [Vectorless] | 3,27 mW [Vectorless] |
+| **Flip-Flops** | — | 20 | 42 | **44** | 64 |
+| **Tempo Desaturação**| — | 0 ciclos | ~25 ciclos | **1 ciclo** | 0 ciclos (incondicional) |
+| **Saída** | — | 1 bit | 1 bit | 1 bit | 4 bits (8 níveis) |
 
 \*: *A inversão de velocidade entre o MASH (168,6 MHz) e a 1ª ordem (145,3 MHz) é um artefato de otimização combinacional distinta pelo ABC/Yosys em sínteses isoladas (porta nor4_1 no ddsm1), tornando a comparação de f_max entre arquiteturas instável.*  
-\*\*: *Sob a janela Blackman-Harris de 4 termos, a NTF matemática do MASH mantém inclinação de 21,3 dB/oitava até OSR 256 (atingindo 145,2 dB com entrada ideal contínua). No hardware RTL com entrada digital de 16 bits (W_IN=16), o ruído de quantização unshaped da palavra de entrada (STF=z^-3) estabelece um piso inamovível de ~112 dB em OSR 128 e ~116 dB em OSR 256. Logo, no hardware de 16 bits, o regime linear de conformação de ruído de 3ª ordem opera na faixa OSR [16..64] (21,0 dB/oitava).*  
+\*\*: *A coluna "Inclinação da NTF [OSR 16..512] (Entrada Float)" mede a conformação intrínseca do modulador com estímulo contínuo `u_flt = A*FS*sin(...)`, enquanto a coluna "SQNR @ OSR=64 (Entrada 16 bits)" mede o sistema completo com entrada quantizada em 16 bits. Na 1ª ordem, a inclinação de 8,83 dB/oitava (7,28 dB/oit em OSR [16..64]) mesmo com entrada float é comportamento físico real do modulador (correlação do erro de 1 bit com o sinal em OSR baixo). Com a janela Blackman-Harris periódica (denominador N), os valores em OSR=512 do CIFB e do EF2 subiram de 112,61 e 112,67 dB (sob `hann(N)` simétrica) para **116,02 dB** e **116,79 dB**.*  
 *Área de Células: Métrica de área líquida de standard-cells (stat -liberty). O valor de 5.992,4 µm² previamente citado para o MASH é de origem não rastreada nos logs e scripts do repositório, sendo formalmente descartado sem justificativa inventada.*  
 *Ressalva de Potência: Estimativa estática vectorless via OpenSTA ('report_power') a 100 MHz, 1,8V, TT, 25°C, sem chaveamento dinâmico por SAIF ou VCD.*
 
