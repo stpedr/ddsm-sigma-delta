@@ -1,0 +1,435 @@
+% ==============================================================================
+% Artigo Científico no Padrão UFAM / ABNT (NBR 6022, NBR 14724, NBR 6023)
+% Classe: abntex2 (opção article)
+% Compilação: pdflatex artigo_ddsm_ufam.tex (2 passadas para referências cruzadas)
+% ==============================================================================
+\documentclass[
+  article,
+  12pt,
+  oneside,
+  a4paper,
+  english,
+  brazil
+]{abntex2}
+
+% --- Pacotes essenciais ---
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[brazil]{babel}
+\usepackage{indentfirst}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage{pdflscape}
+
+% Caminho das figuras do repositório
+\graphicspath{{../../figs/}}
+
+% Configuração de colunas auxiliares
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+% --- Metadados institucionais UFAM ---
+\titulo{Caracterização Comparativa de Quatro Arquiteturas de Moduladores Sigma-Delta Digitais (DDSM) em PDK Aberto Sky130}
+\tituloestrangeiro{Comparative Characterization of Four Digital Delta-Sigma Modulator (DDSM) Architectures in Open-Source Sky130 PDK}
+\autor{Pedro Victor dos Santos Oliveira\thanks{Discente da Faculdade de Tecnologia (FT), Universidade Federal do Amazonas (UFAM), Manaus--AM, Brasil. E-mail: \texttt{pedrolievra@gmail.com}.}}
+\local{Manaus -- AM}
+\data{Dezembro de 2026}
+\instituicao{%
+  UNIVERSIDADE FEDERAL DO AMAZONAS -- UFAM\par
+  FACULDADE DE TECNOLOGIA -- FT
+}
+\tipotrabalho{Artigo científico}
+\preambulo{Artigo técnico-científico desenvolvido no âmbito da pesquisa em microeletrônica digital na Universidade Federal do Amazonas (UFAM).}
+
+% --- Hiperlinks (padrão sóbrio ABNT) ---
+\makeatletter
+\hypersetup{
+  pdftitle={\@title},
+  pdfauthor={Pedro Victor dos Santos Oliveira},
+  pdfsubject={Caracterização Comparativa de Arquiteturas DDSM em Sky130},
+  pdfkeywords={DDSM, Sigma-Delta Digital, Noise Shaping, CIFB, Error-Feedback, MASH 1-1-1, Sky130, OpenLane, UFAM},
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue!60!black,
+  bookmarksdepth=4
+}
+\makeatother
+
+% Espaçamento e parágrafo ABNT
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0.15cm}
+
+% Fonte de figuras e tabelas (padrão ABNT NBR 14724)
+\newcommand{\fontefig}[1]{\par\vspace{2pt}\centering\footnotesize Fonte: #1}
+
+\begin{document}
+\selectlanguage{brazil}
+\frenchspacing
+
+% ==============================================================================
+% ELEMENTOS PRÉ-TEXTUAIS (CABEÇALHO INSTITUCIONAL UFAM + TÍTULO + RESUMO/ABSTRACT)
+% ==============================================================================
+\begin{center}
+  {\ABNTEXchapterfont\large\MakeUppercase{Universidade Federal do Amazonas -- UFAM}}\\[2pt]
+  {\ABNTEXchapterfont\normalsize\MakeUppercase{Faculdade de Tecnologia -- FT}}\\[10pt]
+  \rule{\textwidth}{0.8pt}\\[8pt]
+  {\ABNTEXchapterfont\Large\bfseries\MakeUppercase{Caracterização Comparativa de Quatro Arquiteturas de Moduladores Sigma-Delta Digitais (DDSM) em PDK Aberto Sky130}}\\[6pt]
+  {\large\itshape Comparative Characterization of Four Digital Delta-Sigma Modulator (DDSM) Architectures in Open-Source Sky130 PDK}\\[6pt]
+  \rule{\textwidth}{0.8pt}\\[10pt]
+  {\normalsize\bfseries Pedro Victor dos Santos Oliveira\footnote{Faculdade de Tecnologia (FT), Universidade Federal do Amazonas (UFAM), Manaus--AM, Brasil.}}\\[3pt]
+  {\small Manaus -- AM, Dezembro de 2026}
+\end{center}
+
+\vspace{0.4cm}
+
+% --- Resumo (ABNT NBR 6028) ---
+\begin{resumoumacoluna}
+Este artigo apresenta o projeto em ponto fixo, a verificação bit a bit e a caracterização física comparativa completa --- da modelagem matemática ao layout pós-roteamento (RTL-\textit{to}-GDSII) --- de quatro arquiteturas clássicas de moduladores Sigma-Delta puramente digitais (DDSM) em tecnologia aberta SkyWater 130\,nm (\texttt{sky130\_fd\_sc\_hd}): 1ª ordem (\texttt{ddsm1}), 2ª ordem CIFB de Boser-Wooley (\texttt{ddsm2}), 2ª ordem \textit{Error-Feedback} (\texttt{ddsm\_ef2}) e 3ª ordem MASH 1-1-1 pipelinada (\texttt{ddsm\_mash111}). Todas as arquiteturas foram avaliadas sob contratos congelados de entrada digital de 16 bits, estímulos rigorosamente idênticos, janelamento espectral livre de vazamento (Blackman-Harris periódica de 4 termos), extração de potência dinâmica pós-síntese com 100\% dos pinos anotados via VCD no OpenSTA e fluxo físico padronizado no OpenLane v2.3.10 (meta de 100\,MHz, 0 violações de DRC, LVS e Antenna). Os resultados demonstram: (i)~uma expressão analítica fechada de casamento da palavra de entrada ($W_{\text{IN},\min}$) que explica a saturação do MASH 1-1-1 em $\text{OSR} \ge 128$ pelo piso não conformado da palavra digital de 16 bits (\texttt{Input 16b}, $+3{,}06$\,dB/oitava); (ii)~a superioridade arquitetural da 2ª ordem \textit{Error-Feedback} sobre a CIFB em área de \textit{core} pós-layout ($-5{,}0\%$), comprimento de fio ($-15{,}1\%$), potência dinâmica real ($-3{,}3\%$ a $-20{,}6\%$) e recuperação instantânea pós-sobrecarga (1 ciclo contra até 25 ciclos), ao custo de maior profundidade combinacional ($157{,}7$ contra $173{,}7$\,MHz); e (iii)~a eliminação pós-layout da inversão de $f_{\max}$ observada na síntese isolada, recolocando a 1ª ordem como a arquitetura mais rápida ($188{,}2$\,MHz em TT e $116{,}3$\,MHz em SS). Discute-se, ainda, como trabalho futuro, o impacto sistêmico do filtro de decimação multi-bit exigido pela saída de 4 bits (8 níveis) do MASH 1-1-1, cujo custo reside fora do bloco modulador medido.
+
+\vspace{\onelineskip}
+\noindent\textbf{Palavras-chave:} Modulador Sigma-Delta Digital (DDSM). Conformação de Ruído. CIFB. \textit{Error-Feedback}. MASH 1-1-1. Sky130. OpenLane. Potência Dinâmica.
+\end{resumoumacoluna}
+
+\begin{otherlanguage*}{english}
+\begin{resumoumacoluna}
+This paper presents the fixed-point design, bit-exact verification, and full physical comparative characterization --- from mathematical modeling to post-routing layout (RTL-to-GDSII) --- of four classical purely digital Delta-Sigma Modulator (DDSM) architectures in the open-source SkyWater 130\,nm PDK (\texttt{sky130\_fd\_sc\_hd}): 1st-order (\texttt{ddsm1}), 2nd-order Boser-Wooley CIFB (\texttt{ddsm2}), 2nd-order Error-Feedback (\texttt{ddsm\_ef2}), and 3rd-order pipelined MASH 1-1-1 (\texttt{ddsm\_mash111}). All architectures were evaluated under frozen 16-bit digital input contracts, identical test stimuli, leakage-free periodic 4-term Blackman-Harris FFT windowing, post-synthesis dynamic power extraction with 100\% pin activity annotation via VCD in OpenSTA, and an identical OpenLane v2.3.10 physical flow targeting 100\,MHz (0 DRC, LVS, and Antenna violations). The results establish: (i)~a closed-form input word-length matching rule ($W_{\text{IN},\min}$) explaining why the 16-bit MASH 1-1-1 saturates at $\text{OSR} \ge 128$ due to the unshaped quantization floor of the 16-bit input word (\texttt{Input 16b}, $+3.06$\,dB/octave); (ii)~the superiority of 2nd-order Error-Feedback over CIFB in post-layout core area ($-5.0\%$), total wirelength ($-15.1\%$), real dynamic power ($-3.3\%$ to $-20.6\%$), and single-cycle overload recovery (1 vs.\ 25 clock cycles), trading off combinational depth ($157.7$ vs.\ $173.7$\,MHz); and (iii)~post-layout elimination of the synthesis-only $f_{\max}$ inversion, restoring 1st-order as the fastest block ($188.2$\,MHz TT / $116.3$\,MHz SS). Future work discusses the multi-bit decimation filter cost shifted outside the measured MASH block by its 4-bit (8-level) output.
+
+\vspace{\onelineskip}
+\noindent\textbf{Keywords:} Digital Delta-Sigma Modulator (DDSM). Noise Shaping. CIFB. Error-Feedback. MASH 1-1-1. Sky130. OpenLane. Dynamic Power.
+\end{resumoumacoluna}
+\end{otherlanguage*}
+
+% ==============================================================================
+% ELEMENTOS TEXTUAIS
+% ==============================================================================
+\textual
+
+% ------------------------------------------------------------------------------
+\section{Introdução}
+% ------------------------------------------------------------------------------
+
+Moduladores Sigma-Delta Digitais (\textit{Digital Delta-Sigma Modulators}, DDSM) convertem palavras digitais de alta resolução ($W_{\text{IN}}$ bits) em fluxos de saída de baixa resolução (tipicamente 1 bit PDM ou poucos bits multi-nível) a uma taxa de sobreamostragem ($\text{OSR} = f_s / (2 f_B)$), deslocando a energia do ruído de quantização para fora da banda útil por meio de uma Função de Transferência de Ruído (\textit{Noise Transfer Function}, NTF) passa-altas (NORSWORTHY; SCHREIER; TEMES, 1997; SCHREIER; TEMES, 2005). Diferentemente de conversores analógico-digitais $\Delta\Sigma$ de sinais mistos, o DDSM é um bloco puramente síncrono e sintetizável, imune a descasamentos analógicos de capacitores e ganhos, sendo amplamente empregado em DACs de áudio digital, sintetizadores de frequência fracionários (\textit{Fractional-N PLLs}) e acionamento digital de precisão.
+
+Embora a literatura descreva isoladamente as propriedades matemáticas de cada topologia, comparações controladas em silício que mantenham rigorosamente congelados o contrato de entrada, os estímulos espectrais, a atividade real de chaveamento na medição de potência e a configuração física de posicionamento e roteamento (PnR) são escassas --- especialmente em fluxos abertos de projeto de circuitos integrados. Ademais, métricas obtidas apenas por síntese genérica sem biblioteca ou estimativas estáticas \textit{vectorless} frequentemente distorcem a ordenação física real entre arquiteturas.
+
+Este trabalho apresenta a implementação em Verilog sintetizável, a verificação bit a bit e a caracterização comparativa completa de quatro arquiteturas DDSM na biblioteca padrão aberta SkyWater 130\,nm (\texttt{sky130\_fd\_sc\_hd}, 1{,}80\,V), com fonte única de métricas consolidada em \texttt{results/caracterizacao.yml}:
+\begin{enumerate}
+  \item \textbf{1ª Ordem (\texttt{ddsm1}):} linha de base de estabilidade incondicional e custo mínimo;
+  \item \textbf{2ª Ordem CIFB (\texttt{ddsm2}):} forma inteira da estrutura \textit{Cascade of Integrators with Distributed Feedback} de Boser e Wooley (1988);
+  \item \textbf{2ª Ordem \textit{Error-Feedback} (\texttt{ddsm\_ef2}):} malha FIR puramente sobre o erro de quantização, com coeficientes exatos em potências de 2;
+  \item \textbf{3ª Ordem MASH 1-1-1 (\texttt{ddsm\_mash111}):} cascata pipelinada de três estágios de 1ª ordem com lógica de cancelamento digital (DCL) e saída multi-nível de 4 bits.
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+\section{Arquiteturas, Modelo Matemático e Casamento de \texorpdfstring{$W_{\text{IN}}$}{W\_IN}}
+% ------------------------------------------------------------------------------
+
+\subsection{Equações de Diferença e Funções de Transferência}
+
+Todas as quatro arquiteturas compartilham o mesmo contrato de entrada: palavra inteira de $W_{\text{IN}} = 16$ bits em complemento de dois ($u[n] \in [-\text{FS}, +\text{FS}-1]$, com $\text{FS} = 2^{15} = 32.768$), realimentação exata em $\pm\text{FS}$, reset síncrono ativo baixo e saturação preventiva nos registradores internos (evitando \textit{wrap-around} silencioso, que destruiria a NTF).
+
+\textbf{1ª Ordem (\texttt{ddsm1}):} utiliza um acumulador de $W_{\text{ACC}} = 18$ bits (2 bits de guarda) e quantizador de 1 bit implementado pelo complemento do bit de sinal:
+\begin{equation}
+  w[n+1] = \operatorname{sat}_{18}\!\big(w[n] + u[n] - y_{fb}[n]\big), \qquad y[n] = \mathbb{I}\!\left(w[n] \ge 0\right),
+\end{equation}
+com $\text{STF}(z) = z^{-1}$ (saída registrada) e $\text{NTF}(z) = 1 - z^{-1}$ (declive espectral de $20$\,dB/década e ganho teórico de $9{,}0$\,dB/oitava de OSR).
+
+\textbf{2ª Ordem CIFB (\texttt{ddsm2}):} equivalente exata bit a bit à forma clássica de Boser e Wooley (1988) com ganhos $0{,}5$, reescrita em coeficientes inteiros $(B_1, A_1, C_1, A_2) = (1, 1, 1, 2)$ para eliminar truncamento fracionário, com registradores de $W_{I1} = 19$ bits ($\pm 8\,\text{FS}$) e $W_{I2} = 21$ bits ($\pm 32\,\text{FS}$):
+\begin{equation}
+  w_1[n+1] = \operatorname{sat}_{19}\!\big(w_1[n] + u[n] - y_{fb}[n]\big), \qquad
+  w_2[n+1] = \operatorname{sat}_{21}\!\big(w_2[n] + w_1[n] - 2\,y_{fb}[n]\big),
+\end{equation}
+resultando em $\text{STF}(z) = z^{-2}$ e $\text{NTF}(z) = (1 - z^{-1})^2$ ($40$\,dB/década; $15{,}0$\,dB/oitava). Como o segundo integrador consome $w_1[n]$ já registrado, ambos os somadores são avaliados em paralelo no mesmo ciclo de clock.
+
+\textbf{2ª Ordem \textit{Error-Feedback} (\texttt{ddsm\_ef2}):} quantiza diretamente a entrada combinada a um filtro FIR de realimentação de erro $H_e(z) = 2z^{-1} - z^{-2}$, cujos coeficientes são potências de 2 exatas (implementadas por deslocamento de fios), com registradores de erro de $W_E = 21$ bits ($\pm 32\,\text{FS}$):
+\begin{equation}
+  v[n] = u[n] - 2\,e[n-1] + e[n-2], \qquad y[n] = \mathbb{I}\!\left(v[n] \ge 0\right), \qquad e[n] = \operatorname{sat}_{21}\!\big(y_{fb}[n] - v[n]\big),
+\end{equation}
+resultando em $\text{STF}(z) = z^{-1}$ e $\text{NTF}(z) = 1 - H_e(z) = (1 - z^{-1})^2$ ($40$\,dB/década; $15{,}0$\,dB/oitava).
+
+\textbf{3ª Ordem MASH 1-1-1 (\texttt{ddsm\_mash111}):} cascata pipelinada de três estágios de 1ª ordem idênticos ($W_{\text{ACC}} = 18$ bits cada), em que o estágio $k+1$ modula o erro de quantização invertido $-e_k[n] = w_k[n] - y_{fb,k}[n]$ do estágio anterior. Em hardware digital, o cancelamento dos erros $E_1(z)$ e $E_2(z)$ pela \textit{Digital Cancellation Logic} (DCL) é matematicamente exato:
+\begin{equation}
+  S_{\text{DCL}}(z) = z^{-2} S_1(z) + z^{-1}(1 - z^{-1}) S_2(z) + (1 - z^{-1})^2 S_3(z) = z^{-3}\frac{U(z)}{\text{FS}} + (1 - z^{-1})^3 \frac{E_3(z)}{\text{FS}},
+\end{equation}
+com $\text{STF}(z) = z^{-3}$ e $\text{NTF}(z) = (1 - z^{-1})^3$ ($60$\,dB/década; $21{,}07$\,dB/oitava). A saída $s_{\text{dcl}}[n]$ assume exclusivamente os 8 níveis ímpares $\{-7,-5,-3,-1,+1,+3,+5,+7\}$, representados em 4 bits com sinal.
+
+\subsection{Regra de Casamento da Palavra de Entrada (\texorpdfstring{$W_{\text{IN},\min}$}{W\_IN,min})}
+
+Um achado central desta caracterização é a interação entre a largura da palavra digital de entrada $W_{\text{IN}}$ e a ordem $L$ do modulador. Como $|\text{STF}(e^{j\omega})| = 1$ nas quatro arquiteturas, o erro de quantização inerente à representação de $u[n]$ em $W_{\text{IN}}$ bits atravessa o modulador \emph{sem qualquer conformação espectral}. Na banda útil $[0, f_s/(2\cdot\text{OSR})]$, o teto de SQNR imposto pela entrada (\texttt{Input 16b}) cresce apenas a $3{,}01$\,dB/oitava, enquanto o ruído conformado pelo modulador cai a $(6L + 3)$\,dB/oitava:
+\begin{align}
+  \text{SQNR}_{\text{in,dB}}(W_{\text{IN}}, A, \text{OSR}) &= 6{,}0206\,W_{\text{IN}} + 1{,}7609 + 20\log_{10}(A) + 10\log_{10}(\text{OSR}), \\
+  \begin{split}
+    \text{SQNR}_{\text{mod,dB}}(L, A, \text{OSR}) &= 1{,}7609 + 20\log_{10}(A) + 10\log_{10}(2L + 1) \\
+    &\quad - 20L\log_{10}(\pi) + 10(2L + 1)\log_{10}(\text{OSR}).
+  \end{split}
+\end{align}
+
+A folga entre o teto da entrada e a NTF encolhe à taxa de $6L$\,dB/oitava ($L$ bits por oitava de OSR). Acima de um OSR crítico, o piso da entrada domina inevitavelmente e aumentar a ordem $L$ não traz ganho algum --- somente ampliar $W_{\text{IN}}$ desloca esse limite. Impondo uma margem mínima $M_{\text{dB}}$ ($\text{SQNR}_{\text{in,dB}} \ge \text{SQNR}_{\text{mod,dB}} + M_{\text{dB}}$, garantindo degradação $\le 10\log_{10}(1 + 10^{-M_{\text{dB}}/10})$), os termos de amplitude cancelam-se exatamente, conduzindo à regra fechada de dimensionamento:
+\begin{equation}
+  W_{\text{IN},\min}(L, \text{OSR}, M_{\text{dB}}) = \left\lceil L\,\log_2\!\left(\frac{\text{OSR}}{\pi}\right) + \frac{1}{2}\log_2(2L + 1) + \frac{M_{\text{dB}}}{6{,}0206} \right\rceil.
+  \label{eq:win_min}
+\end{equation}
+
+A Tabela~\ref{tab:win} aplica a Equação~\eqref{eq:win_min} com margem $M_{\text{dB}} = 10$\,dB (perda máxima de $0{,}41$\,dB), confirmada frente às simulações em ponto flutuante ($A = 0{,}50\,\text{FS}$). Para o MASH 1-1-1 ($L = 3$) com $W_{\text{IN}} = 16$ bits, a folga é de $\approx 9{,}2$\,dB em $\text{OSR} = 64$ e se esgota completamente em $\text{OSR} = 128$, exigindo 20 bits em OSR 128 e 23 bits em OSR 256.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Largura mínima recomendada de palavra de entrada $W_{\text{IN},\min}$ (margem $M_{\text{dB}} = 10$\,dB) em função da ordem $L$ e do OSR alvo.}
+  \label{tab:win}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l c c c c Y@{}}
+    \toprule
+    \textbf{Arquitetura} & \textbf{$L$} & \textbf{OSR = 64} & \textbf{OSR = 128} & \textbf{OSR = 256} & \textbf{Diagnóstico com $W_{\text{IN}} = 16$\,bits} \\
+    \midrule
+    \texttt{ddsm1} & 1 & 46,2\,dB / \textbf{8\,b} & 54,6\,dB / \textbf{8\,b} & 64,5\,dB / \textbf{10\,b} & Folga $\ge +51$\,dB até OSR 256 \\
+    \texttt{ddsm2} (CIFB) & 2 & 70,1\,dB / \textbf{12\,b} & 85,5\,dB / \textbf{14\,b} & 99,1\,dB / \textbf{16\,b} & Folga $+17$\,dB em OSR 256 (cruza em 512) \\
+    \texttt{ddsm\_ef2} (EF2) & 2 & 68,7\,dB / \textbf{12\,b} & 84,9\,dB / \textbf{14\,b} & 97,9\,dB / \textbf{16\,b} & Folga $+18$\,dB em OSR 256 (cruza em 512) \\
+    \texttt{ddsm\_mash111} & 3 & 101,0\,dB / \textbf{17\,b} & 123,1\,dB / \textbf{20\,b} & 144,0\,dB / \textbf{23\,b} & Folga $\approx 9{,}2$\,dB em OSR 64; saturado em OSR $\ge 128$ \\
+    \bottomrule
+  \end{tabularx}
+  \fontefig{Elaborada pelo autor com base em \texttt{model/calc\_slopes.m} e Equação~\eqref{eq:win_min}.}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\section{Metodologia de Verificação e Instrumentação Espectral}
+% ------------------------------------------------------------------------------
+
+\subsection{Contrato Único e Verificação Bit a Bit}
+
+Para eliminar divergências entre modelo e circuito, os parâmetros de cada arquitetura residem em um único cabeçalho Verilog (\texttt{rtl/ddsm*\_params.vh}), lido pelo RTL, pelos \textit{testbenches} e pelo \textit{golden model} Octave (\texttt{model/le\_params.m}). Todas as quatro implementações passaram por: (i)~\textit{linting} estático no Verilator 5.032 (\texttt{-Wall}) com 0 avisos e 0 erros; (ii)~verificação bit a bit em Icarus Verilog e \textit{cocotb} (4/4 testes aprovados por arquitetura) abrangendo senoides nominais ($A = 0{,}50$), borda de faixa ($A = 0{,}90$), rampas \textit{full-scale} e suítes DC (mais de 1,8 milhão de amostras com coincidência exata); e (iii)~três controles negativos obrigatórios (rejeição no ciclo 0 para arquivo ausente ou cabeçalho incompatível, e detecção exata de inversão de 1 bit no índice $i = 42$).
+
+\subsection{Saneamento da Janela de FFT: Blackman-Harris Periódica}
+
+Durante a consolidação das medidas espectrais, foram identificados e corrigidos dois artefatos instrumentais de FFT (HARRIS, 1978) em \texttt{model/snr\_banda.m}:
+\begin{enumerate}
+  \item \textbf{Vazamento de lóbulos laterais da janela de Hann ($-31{,}5$\,dB):} em ordens 2 e 3 com $\text{OSR} \ge 256$, o ruído conformado fora da banda vazava para a banda útil pelos lóbulos laterais, comprimindo o SQNR em OSR 512 de $116{,}02$ para $112{,}61$\,dB no CIFB e de $116{,}79$ para $112{,}67$\,dB no EF2.
+  \item \textbf{Janela simétrica ($N-1$) contra periódica ($N$):} a função \texttt{hann(N)} padrão usa denominador $N-1$, violando a ortogonalidade em relação à base da DFT de $N$ pontos e criando um piso espúrio de vazamento do próprio tom coerente em $116{,}0$\,dB.
+\end{enumerate}
+
+A adoção da janela \textbf{Blackman-Harris periódica de 4 termos} (denominador $N$, \textit{DFT-even}, lóbulos laterais em $-92$\,dB) combinada à exclusão dos \textit{bins} do tom por diferença de conjuntos (\texttt{setdiff}, eliminando cancelamento catastrófico IEEE-754) elevou o piso instrumental da rotina para mais de $307$\,dB ($319{,}18$\,dB em OSR 64).
+
+\subsection{Separação Metodológica: Modulador Isolado contra Sistema de 16 Bits}
+
+A Tabela~\ref{tab:sqnr_osr} e a Figura~\ref{fig:sqnr_osr} apresentam a caracterização de SQNR $\times$ OSR separando explicitamente: (i)~a \textbf{Inclinação da NTF [OSR 16..512] (Entrada Float)}, que avalia o modulador isolado com senoide contínua $u_{\text{flt}} = A\cdot\text{FS}\sin(2\pi K n / N)$ ($A = 0{,}50$, $K = 41$, $N = 65.536$); e (ii)~o \textbf{SQNR @ OSR=64 (Entrada 16 bits)}, que mede o sistema completo implementado em RTL.
+
+Na 1ª ordem, mesmo com estímulo contínuo em ponto flutuante, a inclinação permanece abaixo de $9{,}0$\,dB/oitava em OSR baixo ($7{,}28$\,dB/oitava em $[16..64]$, subindo para $9{,}36$\,dB/oitava em $[32..512]$ e $8{,}83$\,dB/oitava em $[16..512]$), o que constitui comportamento físico real do quantizador de 1 bit (correlação determinística do erro com o sinal senoidal em OSR reduzido), e não artefato de janelamento. Já na Figura~\ref{fig:psd_123}, as densidades espectrais confirmam os declives teóricos de $20$, $40$ e $60$\,dB/década.
+
+\begin{table}[htbp]
+  \centering
+  \caption{SQNR na banda (dB) em função do OSR ($A = 0{,}50\,\text{FS}$, $N = 65.536$, $K = 41$, Blackman-Harris periódica de 4 termos).}
+  \label{tab:sqnr_osr}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l r r r r r r r@{}}
+    \toprule
+    \textbf{Curva / Arquitetura} & \textbf{OSR 16} & \textbf{OSR 32} & \textbf{OSR 64} & \textbf{OSR 128} & \textbf{OSR 256} & \textbf{OSR 512} & \textbf{Incl. [16..512]} \\
+    \midrule
+    \textbf{Piso \texttt{Input 16b}} & 104,26 & 107,18 & \textbf{110,18} & 112,93 & 116,07 & 119,78 & \textbf{3,06}\,dB/oit \\
+    \texttt{ddsm1} (16b / Float) & 31,85 / 31,63 & 39,01 / 38,46 & \textbf{46,60} / 46,19 & 55,03 / 54,64 & 64,88 / 64,47 & 76,66 / 76,13 & \textbf{8,83}\,dB/oit (Flt) \\
+    \texttt{ddsm2} (16b / Float) & 40,04 / 40,40 & 55,14 / 54,66 & \textbf{70,69} / 70,06 & 85,44 / 85,53 & 98,19 / 99,09 & 116,02 / 115,36 & \textbf{14,96}\,dB/oit (Flt) \\
+    \texttt{ddsm\_ef2} (16b / Float) & 40,00 / 40,04 & 55,83 / 55,13 & \textbf{70,22} / 68,68 & 85,24 / 84,93 & 97,78 / 97,89 & 116,79 / 116,82 & \textbf{15,10}\,dB/oit (Flt) \\
+    \texttt{ddsm\_mash111} (16b / Float) & 58,21 / 58,61 & 80,13 / 79,68 & \textbf{100,12} / 100,95 & 112,19 / 123,10 & 116,00 / 144,04 & 119,74 / 163,35 & \textbf{21,11}\,dB/oit (Flt) \\
+    \bottomrule
+  \end{tabular}}
+  \fontefig{Elaborada pelo autor a partir de \texttt{model/calc\_slopes.m} e \texttt{results/caracterizacao.yml}.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{fig20_sqnr_ef2_cifb2_mash111.png}
+  \caption{Comparativo de SQNR $\times$ OSR das quatro arquiteturas frente ao piso da palavra de entrada de 16 bits (\texttt{Input 16b}) e à curva intrínseca do MASH em ponto flutuante.}
+  \label{fig:sqnr_osr}
+  \fontefig{Elaborada pelo autor (\texttt{model/ddsm\_ef2\_figuras\_validacao.m}).}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{fig19_psd_ordem1x2x3.png}
+  \caption{Densidade espectral de potência (PSD) normalizada demonstrando os declives característicos de 20, 40 e 60\,dB/década para 1ª, 2ª e 3ª ordens.}
+  \label{fig:psd_123}
+  \fontefig{Elaborada pelo autor (\texttt{model/gera\_figuras\_mash111.m}).}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+\section{Estabilidade, Faixa Útil e Recuperação de Sobrecarga}
+% ------------------------------------------------------------------------------
+
+A campanha de estabilidade divide as quatro topologias em dois regimes distintos:
+\begin{itemize}
+  \item \textbf{Estabilidade incondicional (\texttt{ddsm1} e \texttt{ddsm\_mash111}):} na 1ª ordem, a realimentação em $\pm\text{FS}$ assegura $|w| \le \text{FS}(1 + |x|) \le 2{,}0\,\text{FS} = 65.536$\,LSB para qualquer entrada em $[-\text{FS}, +\text{FS}-1]$. Como o MASH 1-1-1 cascateia três estágios autônomos de 1ª ordem, todos os acumuladores de 18 bits mantêm 1 bit inteiro de margem ($2{,}0\times$) e zero eventos de saturação ou \textit{windup}.
+  \item \textbf{Estabilidade condicional na 2ª ordem (\texttt{ddsm2} e \texttt{ddsm\_ef2}):} com quantizador de 1 bit, o estado interno cresce rapidamente próximo a $|x| \to 1$ (no CIFB, $\max|w_2| \approx \text{FS}(2/(1-|x|)-1)$, divergindo linearmente em $u = -\text{FS}$), conforme ilustrado na Figura~\ref{fig:estab}. Fixou-se a faixa linear útil em $|x| \le 0{,}90$ ($|u| \le 29.491$\,LSB, mantendo o SQNR a até 3\,dB do pico de $71{,}4$\,dB em $A = 0{,}70$), com saturação preventiva 100\% inativa na faixa (0 eventos em senoides, DC e rampas).
+\end{itemize}
+
+A diferença estrutural crítica entre CIFB e EF2 surge na recuperação pós-sobrecarga: após $2^{18}$ ciclos contínuos em $\pm\text{FS}$, os integradores IIR do CIFB acumulam erro (\textit{integrator windup}) e requerem até \textbf{25 ciclos de clock} para desaturar (até 54 ciclos para regressar ao envelope normal). Na arquitetura \textbf{EF2}, como o filtro de realimentação de erro é puramente FIR de dois atrasos ($z^{-1}, z^{-2}$), a memória de sobrecarga é descartada em \textbf{1 único ciclo de clock} assim que a entrada retorna à faixa especificada.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{fig11_estab_2a_ordem.png}
+  \caption{Campanha de estabilidade e excursão dos integradores na 2ª ordem CIFB em comparação com o teto analítico da 1ª ordem.}
+  \label{fig:estab}
+  \fontefig{Elaborada pelo autor (\texttt{model/figura\_estab.m}).}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+\section{Análise de Tons \textit{Idle} com Entrada DC}
+% ------------------------------------------------------------------------------
+
+Sob entrada constante $x = u/\text{FS}$, o laço determinístico de 1ª ordem entra em ciclos-limite de período $P$ (denominador irredutível de $\rho = (1+x)/2$). A caracterização em \texttt{docs/tons-idle.md} comprovou que frações exatas ($1/8, 1/4, 1/2, 3/4$) são silenciosas na banda ($-221{,}8$ a $-246{,}5$\,dBFS), enquanto tons \textit{idle} formam platôs na vizinhança ($x = p/q + \varepsilon$) com meia-largura exata $\text{FS}/(\text{OSR}\cdot P)$ (64 a 512\,LSB em OSR 64). Varreduras uniformes grossas (passo $\approx 156$\,LSB) sofrem \textit{aliasing} espacial e subamostram sistematicamente os picos --- razão pela qual foram aplicados zooms com passo fino de 4\,LSB em torno dos centros racionais ($0, 1/4, 1/3, 1/2, \pm 1$).
+
+Na 1ª ordem, os platôs atingem $-39{,}3$\,dBFS em $x \approx 0$ e $-33{,}2$\,dBFS junto a $\pm\text{FS}$ ($+20{,}6$\,dB acima do modelo de ruído branco de $-53{,}8$\,dBFS). Nas duas arquiteturas de 2ª ordem (\texttt{ddsm2} e \texttt{ddsm\_ef2}), o acoplamento de 2ª ordem dissolve integralmente os platôs internos (Figura~\ref{fig:tons}), reduzindo os picos em 25 a 35\,dB (pior caso na faixa útil de $-68{,}9$ e $-69{,}0$\,dBFS; mediana $-77{,}8$\,dBFS). No MASH 1-1-1, os tons \textit{idle} caem para $-86{,}8$\,dBFS em $x = 0$ e $-96{,}3$\,dBFS nas frações simples (mediana $-92{,}4$\,dBFS, mais de 47\,dB abaixo da 1ª ordem).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{fig17_comparativo_platos_ordem1x2.png}
+  \caption{Eliminação dos platôs de tons \textit{idle} nos centros racionais ($0, 1/4, 1/3, 1/2$) ao evoluir da 1ª ordem para a 2ª ordem.}
+  \label{fig:tons}
+  \fontefig{Elaborada pelo autor (\texttt{model/figura\_platos\_ddsm2.m}).}
+\end{figure}
+
+% ------------------------------------------------------------------------------
+\section{Caracterização Física em Sky130 HD}
+% ------------------------------------------------------------------------------
+
+\subsection{Potência Dinâmica Real (VCD \texorpdfstring{$\rightarrow$}{->} OpenSTA) e Energia por Conversão}
+
+Para eliminar a imprecisão de estimativas estáticas \textit{vectorless}, os quatro \textit{netlists} pós-síntese Sky130 HD (\texttt{sim/sta\_out/*\_sky130.v}) foram simulados em nível de portas lógicas com Icarus Verilog utilizando os modelos comportamentais da PDK (\texttt{primitives.v} e \texttt{sky130\_fd\_sc\_hd.v}, via \texttt{tb/tb\_power\_gate.v} com \texttt{\$dumpvars(2, dut)}), assegurando \textbf{100\% de cobertura de pinos anotados} (\texttt{641 / 1.498 / 1.426 / 2.564} pinos) na leitura nativa \texttt{read\_vcd} do OpenSTA 2.6.0 (100\,MHz, canto nominal TT, 25\,°C, 1{,}80\,V).
+
+Cada arquitetura foi avaliada em três cenários de 65.536 ciclos: (i)~exatamente os mesmos vetores senoidais nominais usados no SQNR ($A = 0{,}50\,\text{FS}$, $\text{OSR} = 64$, \texttt{sim/vetores\_*.txt}), amarrando desempenho e potência à mesma condição de medida; (ii)~entrada DC em $u = 0$; e (iii)~entrada DC na borda da faixa $u = +0{,}90\,\text{FS}$ ($+29.491$). Para comparar arquiteturas que entregam resoluções distintas, calculou-se a \textbf{Energia por Conversão de Nyquist} em $\text{OSR} = 64$ ($f_{\text{Nyq}} = f_{\text{clk}} / \text{OSR} = 1{,}5625$\,MS/s): $E_{\text{conv}} = P_{\text{total}} / f_{\text{Nyq}}$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Potência dinâmica real pós-síntese (OpenSTA 2.6.0 \texttt{read\_vcd}, 100\,MHz, TT, 25\,°C, 1{,}80\,V) e energia por conversão de Nyquist em $\text{OSR} = 64$.}
+  \label{tab:power}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l r r c r r r r@{}}
+    \toprule
+    \textbf{Arquitetura} & \textbf{Pinos} & \textbf{Vect. (ant.)} & \textbf{Senoide $A=0{,}50$ (Int / Sw / Leak / Total)} & \textbf{DC $u=0$} & \textbf{DC $0{,}90$\,FS} & \textbf{Razão} & \textbf{$E_{\text{conv}}$ (pJ)} \\
+    \midrule
+    \texttt{ddsm1} & 641 & 0,372\,mW & 0,184 / 0,075 / 0,55\,nW / \textbf{0,259\,mW} & 0,124\,mW & 0,211\,mW & 2,09$\times$ & \textbf{165,8} \\
+    \texttt{ddsm2} (CIFB) & 1.498 & 1,370\,mW & 0,356 / 0,166 / 1,24\,nW / \textbf{0,522\,mW} & 0,272\,mW & 0,441\,mW & 1,92$\times$ & \textbf{334,1} \\
+    \texttt{ddsm\_ef2} (EF2) & 1.426 & 1,560\,mW & 0,356 / 0,149 / 1,23\,nW / \textbf{0,505\,mW} & 0,216\,mW & 0,395\,mW & 2,34$\times$ & \textbf{323,2} \\
+    \texttt{ddsm\_mash111} & 2.564 & 3,270\,mW & 0,562 / 0,284 / 2,22\,nW / \textbf{0,845\,mW} & 0,449\,mW & 0,773\,mW & 1,88$\times$ & \textbf{540,8} \\
+    \bottomrule
+  \end{tabular}}
+  \fontefig{Elaborada pelo autor a partir de \texttt{results/power/*\_power.rpt} e \texttt{results/caracterizacao.yml}.}
+\end{table}
+
+Os resultados da Tabela~\ref{tab:power} revelam dois pontos notáveis: primeiro, a estimativa \textit{vectorless} anterior superestimava o consumo em $1{,}44\times$ a $3{,}87\times$ e invertia a ordenação entre as duas arquiteturas de 2ª ordem. Com atividade real de chaveamento, \textbf{o EF2 consome menos que o CIFB nos três regimes}: $-3{,}3\%$ na senoide nominal ($0{,}505$ contra $0{,}522$\,mW), $-20{,}6\%$ em DC $u = 0$ e $-10{,}4\%$ em DC $u = +0{,}90\,\text{FS}$. Segundo, em todas as arquiteturas verifica-se $P(u=0) < P(u=+0{,}90\,\text{FS}) < P(\text{senoide})$, com variação de $1{,}88\times$ a $2{,}34\times$ em função da atividade do sinal.
+
+\subsection{Fluxo Físico Completo Pós-Roteamento (OpenLane v2.3.10)}
+
+As quatro arquiteturas foram submetidas ao fluxo físico completo (síntese, \textit{floorplan}, PDN, posicionamento, CTS, roteamento em \texttt{met1}--\texttt{met4}, extração de parasitas SPEF, STA \textit{multi-corner}, Magic DRC, Netgen LVS e verificação de antena) no OpenLane v2.3.10 (SHALAN; EDWARDS, 2020; KAHNG; SPYROU, 2021) sob \textbf{configuração estritamente idêntica} (\texttt{openlane/common\_config.json}): PDK \texttt{sky130A}, biblioteca padrão \texttt{sky130\_fd\_sc\_hd}, período de clock de 10{,}0\,ns (100\,MHz), dimensionamento relativo (\texttt{FP\_SIZING=relative}), utilização alvo de 40\%, razão de aspecto 1{,}0, densidade alvo de posicionamento de 55\%, camada máxima de roteamento \texttt{met4} e PDN em camada única (\texttt{FP\_PDN\_MULTILAYER=false}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Métricas físicas pós-layout (OpenLane v2.3.10, Sky130 HD, configuração idêntica, parasitas SPEF).}
+  \label{tab:postlayout}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l r r r r@{}}
+    \toprule
+    \textbf{Métrica} & \textbf{\texttt{ddsm1} (1ª)} & \textbf{\texttt{ddsm2} (CIFB)} & \textbf{\texttt{ddsm\_ef2} (EF2)} & \textbf{\texttt{ddsm\_mash111} (3ª)} \\
+    \midrule
+    Área Síntese (Std-Cells) & 1.447,6\,$\mu\text{m}^2$ (169 cél.) & 3.593,0\,$\mu\text{m}^2$ (398 cél.) & \textbf{3.361,8\,$\mu\text{m}^2$} (385 cél.) & 5.353,9\,$\mu\text{m}^2$ (660 cél.) \\
+    Área de Core Pós-Layout & \textbf{5.439,0\,$\mu\text{m}^2$} & 11.861,4\,$\mu\text{m}^2$ (2,18$\times$) & \textbf{11.272,1\,$\mu\text{m}^2$ ($-5{,}0\%$)} & 19.590,0\,$\mu\text{m}^2$ (3,60$\times$) \\
+    Área de Die Pós-Layout & 8.186,9\,$\mu\text{m}^2$ & 15.706,5\,$\mu\text{m}^2$ & 15.072,0\,$\mu\text{m}^2$ & 24.826,4\,$\mu\text{m}^2$ \\
+    Utilização Final (\%) & 37,75\% & 38,16\% & 39,69\% & 37,60\% \\
+    Wirelength Total (WL) & 3.955\,$\mu\text{m}$ & 9.515\,$\mu\text{m}$ & \textbf{8.077\,$\mu\text{m}$ ($-15{,}1\%$)} & 15.526\,$\mu\text{m}$ (3,93$\times$) \\
+    $f_{\max}$ Síntese Isolada (ant.) & 145,3\,MHz$^*$ & 170,1\,MHz$^*$ & 120,0\,MHz$^*$ & 168,6\,MHz$^*$ \\
+    $f_{\max}$ Pós-Layout (TT, SPEF) & \textbf{188,2\,MHz} ($+4{,}686$\,ns) & 173,7\,MHz ($+4{,}245$\,ns) & 157,7\,MHz ($+3{,}658$\,ns) & 172,7\,MHz ($+4{,}208$\,ns) \\
+    $f_{\max}$ Pós-Layout (SS, SPEF) & \textbf{116,3\,MHz} ($+1{,}405$\,ns) & 103,4\,MHz ($+0{,}328$\,ns) & 96,4\,MHz ($-0{,}370$\,ns) & 102,3\,MHz ($+0{,}223$\,ns) \\
+    Estágios / Atraso Cél. (TT) & 15 est. / 3,31\,ns & 16 est. / 3,75\,ns & 19 est. / 4,41\,ns & 13 est. / 3,87\,ns \\
+    DRC / LVS / Antenna & \textbf{0 / 0 / 0} & \textbf{0 / 0 / 0} & \textbf{0 / 0 / 0} & \textbf{0 / 0 / 0} \\
+    \bottomrule
+  \end{tabular}}
+  \fontefig{Elaborada pelo autor a partir de \texttt{results/openlane/summary\_post\_layout.json}.}
+\end{table}
+
+\textbf{Resolução da inversão de $f_{\max}$:} na síntese isolada preliminar (Yosys 0.52 sem \textit{resizer}), o MASH ($168{,}6$\,MHz) aparentava superar a 1ª ordem ($145{,}3$\,MHz) devido a uma porta \texttt{nor4\_1} de alto \textit{fanout} mapeada no \texttt{ddsm1}. Pós-layout no OpenLane v2.3.10 com posicionamento guiado por \textit{timing}, \textit{resizer}, CTS e parasitas SPEF (incluindo $2{,}0$\,ns de atraso externo de entrada no SDC padrão), \textbf{essa inversão desaparece completamente}: \texttt{ddsm1} lidera com $188{,}2$\,MHz (TT) / $116{,}3$\,MHz (SS), seguido por \texttt{ddsm2} ($173{,}7$\,MHz), \texttt{ddsm\_mash111} ($172{,}7$\,MHz, penalizado pelo maior \textit{fanout} e por $3{,}93\times$ mais comprimento de fio) e \texttt{ddsm\_ef2} ($157{,}7$\,MHz TT / $96{,}4$\,MHz SS, refletindo seus 19 estágios combinacionais no laço FIR com saturação).
+
+% ------------------------------------------------------------------------------
+\section{Discussão Comparativa e Trabalhos Futuros}
+% ------------------------------------------------------------------------------
+
+A Tabela~\ref{tab:consolidada} e a Figura~\ref{fig:panorama} reúnem os resultados finais que orientam a escolha arquitetural:
+\begin{itemize}
+  \item \textbf{1ª Ordem (\texttt{ddsm1}):} indicada quando área ($5.439$\,$\mu\text{m}^2$), energia ($165{,}8$\,pJ/conv) e velocidade ($188{,}2$\,MHz) são prioritárias e uma resolução de $7{,}4$\,ENOB (OSR 64) sem entradas DC críticas é suficiente.
+  \item \textbf{2ª Ordem EF2 contra CIFB (saída de 1 bit):} para $\approx 11{,}4$\,ENOB em OSR 64 sem platôs de tons \textit{idle}, o \textbf{EF2 supera o CIFB em área de core ($-5{,}0\%$), wirelength ($-15{,}1\%$), energia ($-3{,}3\%$ a $-20{,}6\%$) e recuperação de sobrecarga (1 ciclo contra 25 ciclos)}. O CIFB mantém vantagem apenas quando o orçamento de \textit{timing} no pior caso SS exige ultrapassar os $96{,}4$\,MHz do EF2.
+  \item \textbf{3ª Ordem MASH 1-1-1:} oferece $100{,}1$\,dB ($16{,}3$\,ENOB) em OSR 64 com estabilidade incondicional e tons \textit{idle} abaixo de $-86{,}8$\,dBFS, mas requer $W_{\text{IN}} \ge 20$\,bits caso opere em $\text{OSR} \ge 128$.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Matriz consolidada final das quatro arquiteturas DDSM em Sky130 HD (100\,MHz, TT, 25\,°C, 1{,}80\,V).}
+  \label{tab:consolidada}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l c c c r c r r c@{}}
+    \toprule
+    \textbf{Arquitetura} & \textbf{Saída} & \textbf{NTF (Float)} & \textbf{SQNR@64 (16b)} & \textbf{Core ($\mu\text{m}^2$)} & \textbf{$f_{\max}$ TT/SS} & \textbf{Pot. VCD} & \textbf{$E_{\text{conv}}$} & \textbf{Recup.} \\
+    \midrule
+    Piso \texttt{Input 16b} & 16b & 3,06\,dB/oit & 110,2\,dB (teto) & --- & --- & --- & --- & --- \\
+    \texttt{ddsm1} (1ª) & 1b & 8,83\,dB/oit & 46,6\,dB (7,4\,b) & \textbf{5.439,0} & \textbf{188,2/116,3} & \textbf{0,259\,mW} & \textbf{165,8\,pJ} & Incond. \\
+    \texttt{ddsm2} (CIFB) & 1b & 14,96\,dB/oit & 70,7\,dB (11,4\,b) & 11.861,4 & 173,7/103,4 & 0,522\,mW & 334,1\,pJ & $\le 25$\,cic. \\
+    \texttt{ddsm\_ef2} (EF2) & 1b & 15,10\,dB/oit & 70,2\,dB (11,4\,b) & \textbf{11.272,1} & 157,7/96,4 & \textbf{0,505\,mW} & \textbf{323,2\,pJ} & \textbf{1\,cic.} \\
+    \texttt{ddsm\_mash111} & \textbf{4b}$^\dagger$ & \textbf{21,11\,dB/oit} & \textbf{100,1\,dB (16,3\,b)}$^\dagger$ & 19.590,0 & 172,7/102,3 & 0,845\,mW & 540,8\,pJ & Incond. \\
+    \bottomrule
+  \end{tabular}}
+  \par\vspace{2pt}\centering\footnotesize $^\dagger$Saída multi-nível de 4 bits / 8 níveis (não 1 bit): desloca custo de decimação/filtragem para fora do bloco medido. Todas com 0 DRC e 0 LVS.
+  \fontefig{Elaborada pelo autor a partir de \texttt{results/caracterizacao.yml}.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig22_comparativo_quatro_arquiteturas.png}
+  \caption{Panorama comparativo das quatro arquiteturas: (a)~SQNR $\times$ amplitude; (b)~SQNR $\times$ OSR com piso \texttt{Input 16b}; (c)~complexidade em Sky130 HD; e (d)~tempo de recuperação pós-sobrecarga.}
+  \label{fig:panorama}
+  \fontefig{Elaborada pelo autor (\texttt{model/ddsm\_ef2\_figuras\_validacao.m}).}
+\end{figure}
+
+\subsection{Ressalva Metodológica e Trabalhos Futuros: Filtro de Decimação do MASH}
+
+Embora o MASH 1-1-1 entregue $+29{,}4$\,dB ($+4{,}9$\,ENOB) acima da 2ª ordem por $1{,}65\times$ a área de \textit{core} e $1{,}62\times$ a energia por conversão do CIFB, \textbf{esse balanço subestima o custo sistêmico real do MASH}. Enquanto \texttt{ddsm1}, \texttt{ddsm2} e \texttt{ddsm\_ef2} produzem \textit{bitstreams} de 1 bit diretamente filtráveis por circuitos RC simples ou acumuladores decimadores mínimos, a saída de 4 bits (8 níveis) do MASH 1-1-1 transfere complexidade para fora do bloco caracterizado: em aplicações mistas exige um DAC de 8 níveis com \textit{Dynamic Element Matching} (DEM) para mitigar não linearidades; em processamento puramente digital exige um \textbf{filtro de decimação multi-bit de alta ordem (ex.: CIC / $\text{sinc}^3$ ou $\text{sinc}^4$)} dimensionado para entrada de 4 bits. Como trabalho futuro imediato, propõe-se sintetizar e levar ao layout em Sky130 o conjunto completo \emph{Modulador + Filtro de Decimação CIC} para as quatro arquiteturas, além de incluir uma topologia de 3ª ordem de laço único de 1 bit para isolar o custo intrínseco da saída multi-nível.
+
+% ------------------------------------------------------------------------------
+\section{Considerações Finais}
+% ------------------------------------------------------------------------------
+
+Concluiu-se a modelagem em ponto fixo, a verificação bit a bit com controles negativos, a medição de potência dinâmica 100\%-anotada via VCD e o fluxo físico completo RTL-\textit{to}-GDSII no OpenLane v2.3.10 das quatro arquiteturas DDSM em Sky130 HD, com zero violações de DRC, LVS e Antenna. Além de estabelecer uma comparação física reproduzível sob condições estritamente idênticas, o estudo elucidou o papel limitante da largura da palavra de entrada ($W_{\text{IN},\min}$), sanou artefatos instrumentais de janelamento FFT e de estimativa \textit{vectorless}, confirmou a eficiência superior do \textit{Error-Feedback} frente ao CIFB em área, energia e desaturação, e demonstrou o desaparecimento pós-layout da inversão de $f_{\max}$ observada na síntese isolada.
+
+% ==============================================================================
+% REFERÊNCIAS (ABNT NBR 6023)
+% ==============================================================================
+\begingroup
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\section*{Referências}
+\addcontentsline{toc}{section}{Referências}
+
+BOSER, B. E.; WOOLEY, B. A. The design of sigma-delta modulation analog-to-digital converters. \textbf{IEEE Journal of Solid-State Circuits}, New York, v.~23, n.~6, p.~1298--1308, Dec. 1988.
+
+HARRIS, F. J. On the use of windows for harmonic analysis with the discrete Fourier transform. \textbf{Proceedings of the IEEE}, New York, v.~66, n.~1, p.~51--83, Jan. 1978.
+
+KAHNG, A. B.; SPYROU, T. The OpenROAD project: unleashing hardware innovation. \textit{In}: GOMACTECH CONFERENCE, 2021, [\textit{s. l.}]. \textbf{Proceedings} [\dots]. [\textit{S. l.}]: GOMACTech, 2021.
+
+NORSWORTHY, S. R.; SCHREIER, R.; TEMES, G. C. (org.). \textbf{Delta-Sigma Data Converters}: theory, design, and simulation. Piscataway: IEEE Press, 1997.
+
+SCHREIER, R.; TEMES, G. C. \textbf{Understanding Delta-Sigma Data Converters}. Piscataway: IEEE Press / Wiley-Interscience, 2005.
+
+SHALAN, M.; EDWARDS, T. Building OpenLANE: a 130nm openROAD-based tapeout-proven flow. \textit{In}: IEEE/ACM INTERNATIONAL CONFERENCE ON COMPUTER-AIDED DESIGN (ICCAD), 2020, Virtual. \textbf{Proceedings} [\dots]. New York: ACM, 2020. p.~1--6.
+
+SKYWATER TECHNOLOGY FOUNDRY; GOOGLE. \textbf{SkyWater Open Source PDK (SKY130)}: documentation and standard cell libraries. [\textit{S. l.}], 2026. Disponível em: \url{https://skywater-pdk.readthedocs.io/}. Acesso em: 3 dez. 2026.
+
+WOLF, C. \textbf{Yosys Open SYnthesis Suite}. [\textit{S. l.}], 2026. Disponível em: \url{https://yosyshq.net/yosys/}. Acesso em: 3 dez. 2026.
+
+\endgroup
+
+\end{document}
