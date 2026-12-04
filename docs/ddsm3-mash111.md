@@ -130,7 +130,7 @@ Como cada estágio é um modulador de 1ª ordem autônomo, sua estabilidade é a
 
 ### C. Síntese Lógica e Física (Sky130 HD e Yosys 0.52)
 - **Flip-Flops (`$_SDFFE_PN0P_` / `$_SDFFE_PN1P_`):** 64 FFs (três acumuladores de 18 bits + registradores DCL).
-- **Células totais (Sky130 HD):** 660 células (área física: 5.353,9 µm²; potência: 3,27 mW @ 100 MHz, 1,8V). *A contagem genérica preliminar sem biblioteca de 919 células foi formalmente substituída pela caracterização em Sky130 HD.*
+- **Células totais (Sky130 HD):** 660 células (área líquida de síntese: 5.353,9 µm²; área de core pós-layout OpenLane: 19.590,0 µm²; potência dinâmica VCD: 0,845 mW @ 100 MHz, 1,80 V, TT; 540,8 pJ/conv). *A contagem genérica preliminar sem biblioteca de 919 células e a estimativa vectorless de 3,27 mW foram formalmente substituídas.*
 - **Estrutura:** 0 latches, 0 memórias, verificação de consistência (`check`) aprovada sem erros.
 
 ---
@@ -203,21 +203,23 @@ Cada oitava adicional de OSR exige exatamente **$+L$ bits** adicionais em $W_{\t
 
 ### D. Resumo Comparativo de Hardware
 
-| Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2`) | 3ª Ordem (MASH 1-1-1) | Vantagem Arquitetural |
+| Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2`) | 3ª Ordem (MASH 1-1-1) | Vantagem / Observação |
 |---|---|---|---|---|
 | **Ordem da NTF** | 1ª ($1 - z^{-1}$) | 2ª ($(1 - z^{-1})^2$) | **3ª ($(1 - z^{-1})^3$)** | Máxima atenuação de ruído |
-| **Tipo de Saída** | 1 bit PDM | 1 bit PDM | **Multi-nível 4 bits (8 níveis)** | Baixo slew-rate e ruído |
+| **Tipo de Saída** | 1 bit PDM | 1 bit PDM | **Multi-nível 4 bits (8 níveis)** | Desloca custo do decimador p/ fora do bloco |
 | **Larguras Acumuladores** | 18 bits | 19 bits e 21 bits | **18 bits, 18 bits, 18 bits** | Modulares e homogêneos |
 | **Estabilidade** | Incondicional | $|x| \le 0,90$ (sat. protege) | **Incondicional ($|x| \le 1,00$)** | Sem risco de windup |
-| **Células (Sky130 HD)** | 169 células | 398 células ($2,35\times$) | **660 células ($3,91\times$)** | Área líquida de células padrão |
-| **Área Física Sky130** | 1.447,6 µm² | 3.593,0 µm² | **5.353,9 µm²** | Área líquida de células (ver nota) |
-| **Flip-Flops** | 20 FFs | 42 FFs | **64 FFs** | $3\times$ acumuladores + pipeline |
-| **Velocidade ($f_{max}$)** | 145,3 MHz* | 170,1 MHz* | **168,6 MHz\*** | Ver ressalva técnica abaixo\* |
-| **Potência @ 100 MHz [Vectorless]** | 0,37 mW [Vectorless] | 1,37 mW [Vectorless] | **3,27 mW [Vectorless]** | OpenSTA vectorless (ver nota) |
+| **Células / Área Síntese (Sky130 HD)** | 169 / 1.447,6 µm² | 398 / 3.593,0 µm² | **660 / 5.353,9 µm² (3,70×)** | Área líquida de células padrão |
+| **Área de Core Pós-Layout (OpenLane)** | 5.439,0 µm² | 11.861,4 µm² | **19.590,0 µm² (3,60×)** | Utilização 37,6%; 0 DRC / 0 LVS / 0 Antenna |
+| **Wirelength Pós-Layout** | 3.955 µm | 9.515 µm | **15.526 µm (3,93×)** | Interconexão extraída (met1–met4) |
+| **Flip-Flops** | 20 FFs | 42 FFs | **64 FFs** | $3\times$ acumuladores + pipeline DCL |
+| **$f_{\max}$ Pós-Layout (SPEF, TT / SS)** | **188,2 / 116,3 MHz** | 173,7 / 103,4 MHz | **172,7 / 102,3 MHz** | Inversão da síntese isolada eliminada\* |
+| **Potência Dinâmica VCD @ 100 MHz** | 0,259 mW | 0,522 mW | **0,845 mW (DC: 0,449–0,773)** | OpenSTA `read_vcd` (2.564 pinos, senoide $A=0{,}50$) |
+| **Energia / Conversão Nyquist (OSR=64)** | 165,8 pJ/conv | 334,1 pJ/conv | **540,8 pJ/conv (3,26×)** | $f_{\text{Nyq}} = 1{,}5625\text{ MS/s}$ |
 
-\*: *RESSALVA TÉCNICA SOBRE $f_{max}$: O valor de 168,6 MHz reportado para o MASH é superior aos 145,3 MHz da 1ª ordem isolada, embora o MASH contenha três estágios idênticos de 1ª ordem. Essa diferença decorre unicamente de mapeamento combinacional distinto pelo ABC/Yosys em execuções de síntese isoladas (no `ddsm1`, uma porta combinacional `nor4_1` com alto fanout inseriu atraso adicional de 1,31 ns). Portanto, a comparação de $f_{max}$ entre arquiteturas sintetizadas individualmente é instável.*  
-*RESSALVA DE ÁREA: 5.353,9 µm² é a área líquida de standard-cells (stat -liberty em Sky130 HD). O valor prévio de 5.992,4 µm² citado nos relatórios preliminares é de origem não rastreada nos logs e scripts do repositório, sendo formalmente descartado sem justificativa inventada. A métrica de área líquida de células é a única válida e padronizada para as quatro arquiteturas.*  
-*RESSALVA DE POTÊNCIA: Estimativa estática vectorless via OpenSTA ('report_power') a 100 MHz, 1,8V, TT, 25°C, sem arquivo SAIF ou VCD de chaveamento dinâmico.*
+\*: *Resolução da inversão de $f_{\max}$:* Na síntese isolada anterior, o MASH (168,6 MHz) superava a 1ª ordem (145,3 MHz) devido a uma porta `nor4_1` de alto fanout mapeada pelo ABC no `ddsm1`. No fluxo físico completo OpenLane v2.3.10 com configuração idêntica (`openlane/common_config.json`) e extração SPEF, a inversão desaparece completamente: `ddsm1` atinge **188,2 MHz** (SS: 116,3 MHz), enquanto o MASH atinge **172,7 MHz** (SS: 102,3 MHz), refletindo o maior fanout e o comprimento de interconexão $3{,}93\times$ maior.  
+*Área:* O valor prévio não rastreado de 5.992,4 µm² foi descartado; a síntese mede 5.353,9 µm² (células) e o pós-layout OpenLane mede 19.590,0 µm² de core (24.826,4 µm² de die).  
+*Potência:* Estimativa vectorless antiga (3,27 mW, que superestimava o consumo em 3,87×) formalmente substituída pela medição dinâmica via VCD (0,845 mW na senoide nominal; relatórios em `results/power/`).
 
 ---
 

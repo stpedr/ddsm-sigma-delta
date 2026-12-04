@@ -119,23 +119,26 @@ Comparativo entre as 4 arquiteturas sob a mesma tecnologia (SkyWater Sky130 HD) 
 | **SQNR @ OSR=64 (Entrada 16 bits)** | **110,2 dB** | 46,6 dB (7,4 bits) | 70,7 dB (11,4 bits) | **70,2 dB (11,4 bits)** | **100,1 dB (16,3 bits) [Saída multi-nível de 4 bits / 8 níveis, não 1 bit: desloca custo de decimação e filtragem para fora do bloco medido]** |
 | **SQNR @ OSR=256 (Entrada 16 bits)** | **116,1 dB** | 64,9 dB (10,5 bits) | 98,2 dB (16,0 bits) | **97,8 dB (16,0 bits)** | **116,0 dB (limitado por `Input 16b`; 144,0 dB Float)** |
 | **SQNR @ OSR=512 (Entrada 16 bits)** | **119,8 dB** | 76,7 dB (12,4 bits) | 116,0 dB (19,0 bits) | **116,8 dB (19,1 bits)** | **119,7 dB (limitado por `Input 16b`; 163,4 dB Float)** |
-| **Células (Sky130 HD)** | — | 169 | 398 | **385 (-3,3% células)** | 660 |
-| **Área Física Sky130** | — | 1.447,6 µm² | 3.593,0 µm² | **3.361,8 µm² (-6,4% área)** | 5.353,9 µm² |
-| **f_max (Sky130 HD)** | — | 145,3 MHz* | 170,1 MHz* | 120,0 MHz* | 168,6 MHz* |
-| **Potência @ 100 MHz [Vectorless]** | — | 0,37 mW [Vectorless] | 1,37 mW [Vectorless] | 1,56 mW [Vectorless] | 3,27 mW [Vectorless] |
+| **Células / Área Síntese (Sky130 HD)** | — | 169 / 1.447,6 µm² | 398 / 3.593,0 µm² | **385 / 3.361,8 µm² (−6,4%)** | 660 / 5.353,9 µm² |
+| **Área de Core Pós-Layout (OpenLane)** | — | 5.439,0 µm² (37,8%) | 11.861,4 µm² (38,2%) | **11.272,1 µm² (39,7%, −5,0%)** | 19.590,0 µm² (37,6%) |
+| **Wirelength Pós-Layout** | — | 3.955 µm | 9.515 µm | **8.077 µm (−15,1%)** | 15.526 µm |
+| **$f_{\max}$ Síntese (isolada)** | — | 145,3 MHz\* | 170,1 MHz\* | 120,0 MHz\* | 168,6 MHz\* |
+| **$f_{\max}$ Pós-Layout (SPEF, TT / SS)** | — | **188,2 / 116,3 MHz** | 173,7 / 103,4 MHz | 157,7 / 96,4 MHz | 172,7 / 102,3 MHz |
+| **Potência Dinâmica VCD @ 100 MHz (Senoide)** | — | 0,259 mW (DC: 0,124–0,211) | 0,522 mW (DC: 0,272–0,441) | **0,505 mW (−3,3%; DC: 0,216–0,395)** | 0,845 mW (DC: 0,449–0,773) |
+| **Energia / Conversão Nyquist (OSR=64)** | — | 165,8 pJ/conv | 334,1 pJ/conv | **323,2 pJ/conv (−3,3%)** | 540,8 pJ/conv |
+| **DRC / LVS / Antenna (OpenLane)** | — | **0 / 0 / 0** | **0 / 0 / 0** | **0 / 0 / 0** | **0 / 0 / 0** |
 | **Flip-Flops** | — | 20 | 42 | **44** | 64 |
 | **Tempo Desaturação**| — | 0 ciclos | ~25 ciclos | **1 ciclo** | 0 ciclos (incondicional) |
 | **Saída** | — | 1 bit | 1 bit | 1 bit | 4 bits (8 níveis) |
 
-\*: *A inversão de velocidade entre o MASH (168,6 MHz) e a 1ª ordem (145,3 MHz) é um artefato de otimização combinacional distinta pelo ABC/Yosys em sínteses isoladas (porta nor4_1 no ddsm1), tornando a comparação de f_max entre arquiteturas instável.*  
+\*: *A inversão de velocidade observada na síntese isolada (MASH 168,6 MHz vs `ddsm1` 145,3 MHz) era um artefato de mapeamento combinacional do ABC (`nor4_1` no `ddsm1`). Pós-layout em OpenLane v2.3.10 com configuração idêntica e extração SPEF (incluindo 2,0 ns de atraso externo de entrada), a inversão desaparece completamente: `ddsm1` lidera com **188,2 MHz** (SS: 116,3 MHz), seguido de `ddsm2` (173,7 MHz), `ddsm_mash111` (172,7 MHz) e `ddsm_ef2` (157,7 MHz).*  
 \*\*: *A coluna "Inclinação da NTF [OSR 16..512] (Entrada Float)" mede a conformação intrínseca do modulador com estímulo contínuo `u_flt = A*FS*sin(...)`, enquanto a coluna "SQNR @ OSR=64 (Entrada 16 bits)" mede o sistema completo com entrada quantizada em 16 bits. Na 1ª ordem, a inclinação de 8,83 dB/oitava (7,28 dB/oit em OSR [16..64]) mesmo com entrada float é comportamento físico real do modulador (correlação do erro de 1 bit com o sinal em OSR baixo). Com a janela Blackman-Harris periódica (denominador N), os valores em OSR=512 do CIFB e do EF2 subiram de 112,61 e 112,67 dB (sob `hann(N)` simétrica) para **116,02 dB** e **116,79 dB**.*  
-*Área de Células: Métrica de área líquida de standard-cells (stat -liberty). O valor de 5.992,4 µm² previamente citado para o MASH é de origem não rastreada nos logs e scripts do repositório, sendo formalmente descartado sem justificativa inventada.*  
-*Ressalva de Potência: Estimativa estática vectorless via OpenSTA ('report_power') a 100 MHz, 1,8V, TT, 25°C, sem chaveamento dinâmico por SAIF ou VCD.*
+*Potência Dinâmica Real: Medida via simulação gate-level Sky130 HD (`tb/tb_power_gate.v`, 100% de pinos anotados) → OpenSTA 2.6.0 (`read_vcd`) a 100 MHz, TT, 25 °C, 1,80 V, usando exatamente os mesmos vetores senoidais do SQNR ($A=0{,}50\text{ FS}$, $\text{OSR}=64$, $N=65.536$). Com atividade real de chaveamento, o EF2 consome menos que o CIFB nos três regimes (−3,3% na senoide, −20,6% em DC $u=0$ e −10,4% em DC $u=+0{,}90\text{ FS}$), corrigindo a inversão espúria das estimativas vectorless anteriores (arquivadas em `results/caracterizacao.yml`).*
 
 ### Conclusão Técnica
 
 A arquitetura Error-Feedback de 2ª ordem (`ddsm_ef2`) comprova-se uma alternativa de altíssima eficiência em relação ao CIFB clássico:
-- Mantém rigorosamente o mesmo desempenho espectral (70,2 dB SQNR, 11,4 ENOB e 40 dB/década), com inclinação perfeita de 15,0 dB/oitava de OSR 16 a 512.
-- **Redução física de área de 6,4%** em relação ao CIFB (3.361,8 vs 3.593,0 µm² em Sky130 HD), com 3,3% menos células lógicas (385 vs 398 células). A estimativa preliminar de ~33% devia-se a síntese genérica sem biblioteca (522 vs 780 células) e foi formalmente corrigida.
+- Mantém rigorosamente o mesmo desempenho espectral (70,2 dB SQNR, 11,4 ENOB e 40 dB/década), com inclinação intrínseca da NTF de 15,10 dB/oitava em OSR [16..512].
+- **Redução física de área de 6,4% na síntese e 5,0% no core pós-layout** em relação ao CIFB (11.272,1 vs 11.861,4 µm²), com **−15,1% de wirelength** (8.077 vs 9.515 µm) e **−3,3% a −20,6% de potência dinâmica real** (0,505 vs 0,522 mW na senoide; 323,2 vs 334,1 pJ/conv).
 - **Elimina o risco de windup prolongado**, recuperando-se em 1 único ciclo de clock por ausência de acúmulo IIR na malha de realimentação de erro.
-- **Coeficientes FIR exatos em potências de 2** ($2$ e $-1$), garantindo implementação sem truncamento e com NTF $(1 - z^{-1})^2$.
+- **Compromisso de timing:** possui o caminho combinacional mais profundo (19 estágios pós-layout, 157,7 MHz TT / 96,4 MHz SS), contra 173,7 MHz TT / 103,4 MHz SS do CIFB.

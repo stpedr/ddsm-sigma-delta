@@ -9,14 +9,16 @@ armadilhas conhecidas: `CLAUDE.md`.
 ## Estrutura
 
 ```
-rtl/     Verilog sintetizável; parâmetros do contrato em ddsm1_params.vh
-tb/      testbench de comparação bit a bit (lê sim/vetores_*.txt)
-model/   golden model (ponto flutuante e ponto fixo), varreduras e figuras
-sim/     vetores de referência gerados pelo golden model (versionados)
-figs/    figuras e dados das medidas
-docs/    registros técnicos (tons-idle.md, ddsm2-cifb.md, ddsm2-ef2.md, ddsm3-mash111.md)
-results/ caracterizacao.yml (FONTE ÚNICA DE VERDADE para métricas consolidadas)
-env/     ambiente do golden model sem MATLAB (Dockerfile, init do Octave)
+rtl/      Verilog sintetizável; parâmetros do contrato em ddsm*_params.vh
+tb/       testbenches bit a bit, cocotb e simulação gate-level (tb_power_gate.v)
+model/    golden model (ponto flutuante e ponto fixo), varreduras e figuras
+sim/      vetores de referência gerados pelo golden model (versionados)
+figs/     figuras e dados das medidas
+openlane/ configurações padronizadas OpenLane v2.3.10 (Sky130 HD, 100 MHz)
+scripts/  automação de potência dinâmica (VCD -> OpenSTA) e extração OpenLane
+docs/     artigo comparativo (artigo_ddsm_comparativo.md), registros técnicos e slide_reuniao.html
+results/  caracterizacao.yml (FONTE ÚNICA DE VERDADE), relatórios power/ e openlane/
+env/      ambiente do golden model sem MATLAB (Dockerfile, init do Octave)
 ```
 
 ## Dependências
@@ -70,5 +72,7 @@ de referência, que precisam ser regerados.
 
 ## Caracterização e Métricas Consolidadas
 
-A fonte única da verdade para todas as métricas físicas e de desempenho das 4 arquiteturas exploradas (`ddsm1`, `ddsm2` CIFB, `ddsm_ef2`, `ddsm_mash111`) está formalmente centralizada em:
-- `results/caracterizacao.yml` (SQNR, ENOB, células Sky130 HD, área em µm², $f_{max}$, potência, condições exatas e scripts reprodutíveis).
+A fonte única da verdade para todas as métricas físicas, de potência dinâmica real (VCD → OpenSTA), pós-layout (OpenLane v2.3.10, 0 DRC / 0 LVS) e de desempenho das 4 arquiteturas exploradas (`ddsm1`, `ddsm2` CIFB, `ddsm_ef2`, `ddsm_mash111`) está centralizada em:
+- `results/caracterizacao.yml` (SQNR, ENOB, inclinação da NTF em float, piso `Input 16b`, área síntese e pós-layout, $f_{\max}$ com SPEF, potência dinâmica VCD, energia por conversão de Nyquist).
+- Artigo técnico comparativo completo: `docs/artigo_ddsm_comparativo.md`.
+- Slide executivo atualizado: `docs/slide_reuniao.html` (gerado por `build_slide.py`).

@@ -484,8 +484,8 @@ A síntese física foi executada para o processo SkyWater Sky130 HD (células pa
 | **Flip-Flops** | 20 ($18 + 1 + 1$) | 42 ($19 + 21 + 1 + 1$) | **2,10×** |
 | **Células padrão (Sky130 HD)** | 169 | 398 | **2,35×** |
 | **Área física de silício** | 1.447,6 µm² | 3.593,0 µm² | **2,48×** |
-| **Frequência máxima ($f_{max}$)** | 145,3 MHz* | 170,1 MHz* | **1,17×** (ver nota) |
-| **Potência total (@ 100 MHz)** | 0,37 mW | 1,37 mW | **3,68×** |
+| **Frequência máxima pós-layout (SPEF, TT / SS)** | 188,2 / 116,3 MHz | 173,7 / 103,4 MHz | **0,92×** |
+| **Potência dinâmica VCD (@ 100 MHz, senoide)** | 0,259 mW | 0,522 mW | **2,02×** |
 | **Memórias / Latches** | 0 | 0 | — |
 | **Problemas estruturais (CHECK pass)** | 0 | 0 | — |
 
@@ -541,14 +541,15 @@ Caracterização em SkyWater Sky130 HD (OpenSTA, 100 MHz, TT, 25°C, 1,80V) e co
 | Métrica | 1ª Ordem (`ddsm1`) | 2ª Ordem (`ddsm2`) | Razão (2ª / 1ª) | Impacto / Significado |
 |---|---|---|---|---|
 | **Flip-Flops** | 20 | 42 | **2,10×** | $19 + 21 + 1 + 1$ vs $18 + 1 + 1$ |
-| **Células totais (Sky130 HD)**| 169 | 398 | **2,35×** | Duplicação dos integradores e saturação |
-| **Área física de células (µm²)** | 1.447,6 | 3.593,0 | **2,48×** | Área líquida de standard-cells (stat -liberty) |
-| **Frequência máxima ($f_{max}$)** | 145,3 MHz* | 170,1 MHz* | **1,17×\*** | Ver ressalva sobre estabilidade de síntese\* |
-| **Potência @ 100 MHz [Vectorless]** | 0,37 mW [Vectorless] | 1,37 mW [Vectorless] | **3,68×** | Estimativa estática sem SAIF/VCD (ver nota) |
-| **Profundidade lógica** | **23 níveis** | **25 níveis** | **+8,7%** (+2 níveis) | $f_{max}$ praticamente inalterada estruturalmente |
+| **Células / Área Síntese (Sky130 HD)**| 169 / 1.447,6 µm² | 398 / 3.593,0 µm² | **2,48×** | Duplicação dos integradores e saturação |
+| **Área de Core Pós-Layout (OpenLane)** | 5.439,0 µm² | 11.861,4 µm² | **2,18×** | Utilização 37,8% vs 38,2%; 0 DRC / 0 LVS |
+| **Wirelength Pós-Layout** | 3.955 µm | 9.515 µm | **2,41×** | Interconexão total extraída (met1–met4) |
+| **$f_{\max}$ Pós-Layout (SPEF, TT / SS)** | **188,2 / 116,3 MHz** | **173,7 / 103,4 MHz** | **0,92×** | Inversão da síntese isolada eliminada |
+| **Potência Dinâmica VCD @ 100 MHz** | 0,259 mW (DC: 0,124–0,211) | 0,522 mW (DC: 0,272–0,441) | **2,02×** | OpenSTA `read_vcd` (100% pinos, senoide $A=0{,}50$) |
+| **Energia / Conversão Nyquist (OSR=64)** | 165,8 pJ/conv | 334,1 pJ/conv | **2,02×** | $f_{\text{Nyq}} = 1{,}5625\text{ MS/s}$ (+4,0 bits por 2× energia) |
 
-\*: *RESSALVA SOBRE $f_{max}$: A inversão entre os 145,3 MHz do `ddsm1` e os 170,1 MHz do `ddsm2` decorre de mapeamentos combinacionais distintos gerados pelo ABC/Yosys (no `ddsm1`, uma célula `nor4_1` de alto fanout inseriu atraso de 1,31 ns). Estruturalmente, ambos os acumuladores têm o mesmo caminho crítico de somador de 18-21 bits com saturação.*
-*RESSALVA DE POTÊNCIA: Estimativa estática vectorless via OpenSTA ('report_power') a 100 MHz, 1,8V, TT, 25°C, sem arquivo SAIF ou VCD de chaveamento dinâmico.*
+*Nota sobre $f_{\max}$:* Na síntese isolada anterior (`145,3 MHz` vs `170,1 MHz`), uma célula `nor4_1` de alto fanout no `ddsm1` invertia a ordem de velocidade. Pós-layout em OpenLane v2.3.10 com extração SPEF e configuração idêntica (`openlane/common_config.json`), o `ddsm1` lidera com **188,2 MHz** (TT) e o `ddsm2` atinge **173,7 MHz** (92,3% da velocidade da 1ª ordem), confirmando o paralelismo dos dois integradores.
+*Nota sobre potência:* Estimativas vectorless antigas (`0,37` vs `1,37 mW`) foram formalmente substituídas pela medição dinâmica via VCD (`results/power/`).
 
 - **Análise da frequência máxima:** embora a área tenha aumentado $2,25\times$, a profundidade do caminho crítico combinacional aumentou apenas 2 níveis lógicos (de 23 para 25). Na arquitetura CIFB de Boser-Wooley, o segundo integrador usa o valor de $w_1$ do ciclo anterior (já armazenado em flip-flop), permitindo que **ambos os integradores realizem a soma e a saturação em paralelo**. O aumento de 2 níveis decorre unicamente da largura ligeiramente maior do integrador 2 (21 bits vs 18 bits). Portanto, o modulador de 2ª ordem alcança praticamente a mesma taxa máxima de clock da 1ª ordem (~91% da $f_{max}$).
 

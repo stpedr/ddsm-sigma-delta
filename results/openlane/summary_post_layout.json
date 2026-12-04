@@ -1,0 +1,102 @@
+{
+  "ddsm1": {
+    "core_area_um2": 5438.97,
+    "die_area_um2": 8186.88,
+    "stdcell_area_um2": 2053.22,
+    "utilization_pct": 37.75,
+    "stdcell_count": 318,
+    "wirelength_um": 3955,
+    "drc_errors": 0,
+    "lvs_errors": 0,
+    "setup_ws_tt_ns": 4.686,
+    "fmax_tt_mhz": 188.2,
+    "setup_r2r_ws_tt_ns": Infinity,
+    "fmax_r2r_tt_mhz": -0.0,
+    "setup_ws_ss_ns": 1.405,
+    "fmax_ss_mhz": 116.3,
+    "setup_r2r_ws_ss_ns": Infinity,
+    "hold_ws_min_ns": 0.111,
+    "crit_path_tt": {
+      "startpoint": "din[2] (input port clocked by clk)",
+      "endpoint": "_382_ (rising edge-triggered flip-flop clocked by clk)",
+      "arrival_ns": 5.322636,
+      "required_ns": 10.008791,
+      "slack_ns": 4.686155
+    }
+  },
+  "ddsm2": {
+    "core_area_um2": 11861.4,
+    "die_area_um2": 15706.5,
+    "stdcell_area_um2": 4526.84,
+    "utilization_pct": 38.16,
+    "stdcell_count": 693,
+    "wirelength_um": 9515,
+    "drc_errors": 0,
+    "lvs_errors": 0,
+    "setup_ws_tt_ns": 4.245,
+    "fmax_tt_mhz": 173.7,
+    "setup_r2r_ws_tt_ns": 5.326,
+    "fmax_r2r_tt_mhz": 213.9,
+    "setup_ws_ss_ns": 0.328,
+    "fmax_ss_mhz": 103.4,
+    "setup_r2r_ws_ss_ns": 0.328,
+    "hold_ws_min_ns": 0.114,
+    "crit_path_tt": {
+      "startpoint": "din[7] (input port clocked by clk)",
+      "endpoint": "_845_ (rising edge-triggered flip-flop clocked by clk)",
+      "arrival_ns": 5.769787,
+      "required_ns": 10.014391,
+      "slack_ns": 4.244604
+    }
+  },
+  "ddsm_ef2": {
+    "core_area_um2": 11272.1,
+    "die_area_um2": 15072,
+    "stdcell_area_um2": 4474.29,
+    "utilization_pct": 39.69,
+    "stdcell_count": 652,
+    "wirelength_um": 8077,
+    "drc_errors": 0,
+    "lvs_errors": 0,
+    "setup_ws_tt_ns": 3.658,
+    "fmax_tt_mhz": 157.7,
+    "setup_r2r_ws_tt_ns": Infinity,
+    "fmax_r2r_tt_mhz": -0.0,
+    "setup_ws_ss_ns": -0.37,
+    "fmax_ss_mhz": 96.4,
+    "setup_r2r_ws_ss_ns": Infinity,
+    "hold_ws_min_ns": 0.105,
+    "crit_path_tt": {
+      "startpoint": "din[3] (input port clocked by clk)",
+      "endpoint": "_745_ (rising edge-triggered flip-flop clocked by clk)",
+      "arrival_ns": 6.430932,
+      "required_ns": 10.088992,
+      "slack_ns": 3.658061
+    }
+  },
+  "ddsm_mash111": {
+    "core_area_um2": 19590,
+    "die_area_um2": 24826.4,
+    "stdcell_area_um2": 7365.81,
+    "utilization_pct": 37.6,
+    "stdcell_count": 1128,
+    "wirelength_um": 15526,
+    "drc_errors": 0,
+    "lvs_errors": 0,
+    "setup_ws_tt_ns": 4.208,
+    "fmax_tt_mhz": 172.7,
+    "setup_r2r_ws_tt_ns": 5.65,
+    "fmax_r2r_tt_mhz": 229.9,
+    "setup_ws_ss_ns": 0.223,
+    "fmax_ss_mhz": 102.3,
+    "setup_r2r_ws_ss_ns": 1.42,
+    "hold_ws_min_ns": 0.11,
+    "crit_path_tt": {
+      "startpoint": "din[5] (input port clocked by clk)",
+      "endpoint": "_1451_ (rising edge-triggered flip-flop clocked by clk)",
+      "arrival_ns": 5.881408,
+      "required_ns": 10.089676,
+      "slack_ns": 4.208268
+    }
+  }
+}

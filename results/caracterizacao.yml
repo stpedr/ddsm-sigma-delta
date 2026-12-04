@@ -2,21 +2,26 @@
 # CARACTERIZAÇÃO CONSOLIDADA DOS MODULADORES SIGMA-DELTA DIGITAIS (DDSM)
 # Prova de conceito em Verilog de 4 arquiteturas DDSM — SkyWater Sky130 HD
 # Layout sem tapeout obrigatório — Cronograma até 18/12/2026
-# FONTE ÚNICA DE VERDADE PARA MÉTRICAS DE DESEMPENHO E SÍNTESE
+# FONTE ÚNICA DE VERDADE PARA MÉTRICAS DE DESEMPENHO, POTÊNCIA E PÓS-LAYOUT
 # ==============================================================================
 
 metadata:
   projeto: "DDSM — Modulador Sigma-Delta Digital"
-  enquadramento: "Prova de conceito em Verilog de quatro arquiteturas DDSM, caracterização comparativa em PDK aberto Sky130, layout sem tapeout obrigatório, cronograma até 18/12/2026."
+  enquadramento: "Prova de conceito em Verilog de quatro arquiteturas DDSM, caracterização comparativa em PDK aberto Sky130, layout completo em OpenLane v2.3.10 sem tapeout obrigatório, cronograma até 18/12/2026."
   processo: "SkyWater Sky130 (sky130_fd_sc_hd)"
-  condicao_corner: "TT (Typical-Typical), 25°C, 1.80V"
-  arquivo_liberty: "sky130_fd_sc_hd__tt_025C_1v80.lib"
-  versao_sintese: "Yosys 0.52 + ABC"
-  versao_sta: "OpenSTA (OpenROAD ee97594)"
-  relogio_sta_mhz: 100.0
+  condicao_corner_nominal: "TT (Typical-Typical), 25°C, 1.80V"
+  condicao_corner_pior_caso: "SS (Slow-Slow), 100°C, 1.60V"
+  arquivo_liberty_nominal: "sky130_fd_sc_hd__tt_025C_1v80.lib"
+  versao_sintese_isolada: "Yosys 0.52 + ABC"
+  versao_sta_potencia: "OpenSTA 2.6.0 (dentro de ghcr.io/efabless/openlane2:2.3.10)"
+  versao_fluxo_fisico: "OpenLane v2.3.10 (Classic flow: Yosys 0.46 + OpenROAD + Magic DRC + Netgen LVS)"
+  config_openlane_padronizada: "openlane/common_config.json (CLOCK_PERIOD=10.0 ns, FP_SIZING=relative, FP_CORE_UTIL=40%, FP_ASPECT_RATIO=1.0, PL_TARGET_DENSITY_PCT=55%, RT_MAX_LAYER=met4, FP_PDN_MULTILAYER=false — 100% idêntica nas 4 arquiteturas)"
+  relogio_alvo_mhz: 100.0
   periodo_relogio_ns: 10.0
-  metrica_area: "Área líquida de células padrão (Standard-Cell Area) em sky130_fd_sc_hd, extraída do Yosys ('stat -liberty'). Padronizada estritamente para as 4 arquiteturas."
-  metodologia_potencia: "Estimativa estática vectorless via OpenSTA ('report_power') a 100 MHz, 1.80V, 25°C, baseada em tabelas Liberty, sem chaveamento dinâmico SAIF/VCD."
+  taxa_nyquist_osr64_msps: 1.5625 # f_clk / OSR = 100 MHz / 64
+  metrica_area_sintese: "Área líquida de células padrão (Standard-Cell Area) em sky130_fd_sc_hd, extraída do Yosys ('stat -liberty')."
+  metrica_area_pos_layout: "Área de core (design__core__area) e área de die (design__die__area) extraídas do OpenLane v2.3.10 (final/metrics.json) com configuração idêntica."
+  metodologia_potencia_dinamica: "Simulação gate-level pós-síntese Sky130 HD (Icarus Verilog + primitives.v + sky130_fd_sc_hd.v, $dumpvars(2, dut) com 100% de cobertura de pinos) -> OpenSTA 2.6.0 read_vcd @ 100 MHz, TT, 25°C, 1.80V. Estímulo principal: exatamente os mesmos vetores senoidais nominais do SQNR (A=0.50 FS, OSR=64, N=65.536), mais DC u=0 e DC u=+0.90 FS (+29491). Scripts: tb/tb_power_gate.v, scripts/run_sta_all_power.sh, scripts/run_sta_power.tcl; relatórios em results/power/."
   estimulo_padrao:
     tipo: "Senoide nominal coerente em ponto fixo"
     amplitude: 0.50 # fração do fundo de escala (FS = 32768)
@@ -29,7 +34,6 @@ metadata:
     colunas_desempenho_separadas:
       inclinacao_ntf: "Inclinação da NTF [OSR 16..512] com entrada contínua em PONTO FLUTUANTE (u_flt = A*FS*sin(...)) para todas as 4 arquiteturas — mede o modulador isolado."
       sqnr_sistema: "SQNR @ OSR=64 com entrada quantizada em 16 bits (W_IN=16), exatamente como implementado no RTL — mede o sistema completo."
-  commit_referencia: "c35f931 + consolidacao 0.A/0.B/0.C"
 
 piso_entrada_16b:
   descricao: "Piso de quantização unshaped imposto pela palavra de entrada digital de 16 bits (u/FS, A=0.50 FS), que atravessa o modulador sem conformação porque |STF(e^jw)| = 1."
@@ -64,9 +68,8 @@ arquiteturas:
       sqnr_db_osr64_16b: 46.60
       sqnr_db: 46.6
       enob_bits: 7.4
-      nota_sqnr: "Valor padronizado e reprodutível no golden model ponto fixo congelado (ddsm1_fixo.m, figuras_validacao.m). Medido com janela Blackman-Harris periódica de 4 termos (46.60 dB em OSR=64)."
+      nota_sqnr: "Valor padronizado no golden model ponto fixo congelado (ddsm1_fixo.m). Medido com janela Blackman-Harris periódica de 4 termos (46.60 dB em OSR=64)."
       inclinacao_ntf_float_db_oitava: 8.83 # Faixa OSR [16..512] com entrada em ponto flutuante (u_flt); 8.86 dB/oit com entrada 16b; 7.28 dB/oit em [16..64] por correlação real do erro de 1 bit
-      inclinacao_medida_db_oitava: 8.83
       inclinacao_teorica_db_oitava: 9.0
       faixa_inclinacao_osr: "[16..512] (Entrada Float)"
       sqnr_vs_osr_16b_db: { osr_16: 31.85, osr_32: 39.01, osr_64: 46.60, osr_128: 55.03, osr_256: 64.88, osr_512: 76.66 }
@@ -75,17 +78,56 @@ arquiteturas:
     sintese_sky130:
       celulas_totais: 169
       flip_flops: 20 # 18 acc + 1 saída + 1 ovf
-      area_fisica_um2: 1447.6 # Área líquida de células
-      fmax_mhz: 145.3 # Período mínimo de 6.88 ns (6.76 ns dados + 0.12 ns setup)
-      nota_fmax: "A profundidade e atraso de 6.88 ns refletem o mapeamento do Yosys/ABC para uma célula nor4_1 de alto fanout. O caminho crítico estrutural do acumulador de 18 bits é idêntico ao do MASH."
-      potencia_total_mw: 0.372 # Vectorless @ 100 MHz, 1.8V
+      area_fisica_um2: 1447.6 # Área líquida de células (Yosys stat -liberty)
+      fmax_mhz: 145.3 # Período mínimo de 6.88 ns (artefato de mapeamento ABC nor4_1; resolvido pós-layout)
+      historico_vectorless_substituido:
+        potencia_total_mw: 0.372
+        nota: "Estimativa estática vectorless anterior, formalmente substituída pela medição dinâmica VCD/OpenSTA abaixo."
+    potencia_dinamica_vcd_100mhz:
+      pinos_anotados: 641
+      senoide_nominal_a050:
+        interna_mw: 0.1840
+        chaveamento_mw: 0.0747
+        leakage_nw: 0.549
+        total_mw: 0.2590
+        energia_por_conversao_nyquist_pj: 165.8 # @ OSR=64 (f_Nyq = 1.5625 MS/s)
+      dc_u0:
+        interna_mw: 0.1060
+        chaveamento_mw: 0.0185
+        leakage_nw: 0.600
+        total_mw: 0.1240
+        energia_por_conversao_nyquist_pj: 79.4
+      dc_u090_fs:
+        interna_mw: 0.1560
+        chaveamento_mw: 0.0541
+        leakage_nw: 0.555
+        total_mw: 0.2110
+        energia_por_conversao_nyquist_pj: 135.0
+      faixa_consumo_mw: "0.124 – 0.259 mW (2.09x)"
+    pos_layout_openlane:
+      area_core_um2: 5439.0
+      area_die_um2: 8186.9
+      area_stdcell_pnr_um2: 2053.2 # Inclui buffers CTS/resizer/tap/decap
+      celulas_stdcell_pnr: 318
+      utilizacao_pct: 37.75
+      wirelength_um: 3955
+      fmax_tt_mhz: 188.2 # Corner nom_tt_025C_1v80 com SPEF e 2.0 ns input external delay
+      setup_slack_tt_ns: 4.686
+      fmax_ss_mhz: 116.3 # Corner nom_ss_100C_1v60 com SPEF
+      setup_slack_ss_ns: 1.405
+      hold_slack_min_ns: 0.111
+      caminho_critico_tt: "din[2] -> _382_ (15 estágios, atraso célula 3.307 ns, chegada 5.323 ns incl. 2.0 ns ext)"
+      drc_erros: 0
+      lvs_erros: 0
+      antenna_erros: 0
+      nota_fmax: "Líder de velocidade pós-layout (188.2 MHz TT / 116.3 MHz SS), desfazendo a inversão espúria da síntese isolada (145.3 MHz vs MASH 168.6 MHz)."
     estabilidade:
       tipo: "Incondicional"
-      excursao_maxima_lsb: 65535 # 2.00 * FS (1 bit de guarda de folga em 18 bits)
+      excursao_maxima_lsb: 65535
       tempo_recuperacao_ciclos: 0
     tons_idle_dc:
-      pior_caso_global_dbfs: -33.2 # Extremos em saturação u = +/-32259 LSB
-      pior_caso_faixa_util_dbfs: -39.3 # Borda do platô em x=0 (u = +/-252 LSB)
+      pior_caso_global_dbfs: -33.2
+      pior_caso_faixa_util_dbfs: -39.3
       mediana_panorama_dbfs: -70.3
       presenca_platos: "Sim, presentes em todos os centros racionais simples com meia-largura FS / (OSR * P)"
 
@@ -104,8 +146,7 @@ arquiteturas:
       sqnr_db: 70.7
       enob_bits: 11.4
       nota_sqnr: "Medido sob A=0.50 nominal com janela Blackman-Harris periódica de 4 termos (70.69 dB em OSR=64). Valores de 71.0 a 71.4 dB referem-se ao ponto ótimo em A=0.70. Em OSR=512 subiu de 112.61 dB (hann simétrica) para 116.02 dB."
-      inclinacao_ntf_float_db_oitava: 14.96 # Faixa OSR [16..512] com entrada em ponto flutuante (u_flt); 14.97 dB/oit com entrada 16b
-      inclinacao_medida_db_oitava: 14.96
+      inclinacao_ntf_float_db_oitava: 14.96
       inclinacao_teorica_db_oitava: 15.0
       faixa_inclinacao_osr: "[16..512] (Entrada Float)"
       sqnr_vs_osr_16b_db: { osr_16: 40.04, osr_32: 55.14, osr_64: 70.69, osr_128: 85.44, osr_256: 98.19, osr_512: 116.02 }
@@ -114,19 +155,57 @@ arquiteturas:
     sintese_sky130:
       celulas_totais: 398
       flip_flops: 42 # 19 w1 + 21 w2 + 1 saída + 1 ovf
-      area_fisica_um2: 3593.0 # Área líquida de células
-      fmax_mhz: 170.1 # Período mínimo de 5.88 ns (5.75 ns dados + 0.13 ns setup)
-      nota_fmax: "Os integradores são avaliados em paralelo no ciclo, mantendo a profundidade lógica em 25 níveis."
-      potencia_total_mw: 1.37 # Vectorless @ 100 MHz, 1.8V
+      area_fisica_um2: 3593.0
+      fmax_mhz: 170.1
+      historico_vectorless_substituido:
+        potencia_total_mw: 1.370
+        nota: "Estimativa estática vectorless anterior, formalmente substituída pela medição dinâmica VCD/OpenSTA abaixo."
+    potencia_dinamica_vcd_100mhz:
+      pinos_anotados: 1498
+      senoide_nominal_a050:
+        interna_mw: 0.3560
+        chaveamento_mw: 0.1660
+        leakage_nw: 1.240
+        total_mw: 0.5220
+        energia_por_conversao_nyquist_pj: 334.1
+      dc_u0:
+        interna_mw: 0.2230
+        chaveamento_mw: 0.0490
+        leakage_nw: 1.310
+        total_mw: 0.2720
+        energia_por_conversao_nyquist_pj: 174.1
+      dc_u090_fs:
+        interna_mw: 0.3130
+        chaveamento_mw: 0.1280
+        leakage_nw: 1.270
+        total_mw: 0.4410
+        energia_por_conversao_nyquist_pj: 282.2
+      faixa_consumo_mw: "0.272 – 0.522 mW (1.92x)"
+    pos_layout_openlane:
+      area_core_um2: 11861.4
+      area_die_um2: 15706.5
+      area_stdcell_pnr_um2: 4526.8
+      celulas_stdcell_pnr: 693
+      utilizacao_pct: 38.16
+      wirelength_um: 9515
+      fmax_tt_mhz: 173.7
+      setup_slack_tt_ns: 4.245
+      fmax_ss_mhz: 103.4
+      setup_slack_ss_ns: 0.328
+      hold_slack_min_ns: 0.114
+      caminho_critico_tt: "din[7] -> _845_ (16 estágios, atraso célula 3.752 ns, chegada 5.770 ns incl. 2.0 ns ext)"
+      drc_erros: 0
+      lvs_erros: 0
+      antenna_erros: 0
     estabilidade:
       tipo: "Condicional na faixa recomendada |x| <= 0.90; saturação inerte (DDSM2_SAT=1) protege fora da faixa"
       excursao_maxima_lsb:
-        w1: 151061 # 4.61 * FS (envelope normal |w1| <= 2.0 * FS)
-        w2: 4316000 # 131.7 * FS em A=1.0 (envelope normal |w2| <= 4.0 * FS)
-      tempo_recuperacao_ciclos: 25 # Sai da saturação após sobrecarga em <= 25 ciclos
+        w1: 151061
+        w2: 4316000
+      tempo_recuperacao_ciclos: 25
     tons_idle_dc:
-      pior_caso_global_dbfs: -33.2 # Extremos saturados em +/-1 (511 e 514 LSB)
-      pior_caso_faixa_util_dbfs: -68.9 # No panorama de 200 códigos (|x| <= 0.90)
+      pior_caso_global_dbfs: -33.2
+      pior_caso_faixa_util_dbfs: -68.9
       mediana_panorama_dbfs: -77.8
       presenca_platos: "Ausentes nos centros racionais internos (picos atenuados em 25 a 35 dB)"
 
@@ -142,11 +221,10 @@ arquiteturas:
     stf_teorica: "z^-1 (latência exata de 1 ciclo de clock)"
     desempenho:
       sqnr_db_osr64_16b: 70.22
-      sqnr_db: 70.2 # 70.22 dB em OSR=64 com Blackman-Harris periódica (70.4 dB com Hann)
+      sqnr_db: 70.2
       enob_bits: 11.4
       nota_sqnr: "Rigorosamente equivalente ao CIFB em resolução espectral. Em OSR=512 subiu de 112.67 dB (hann simétrica) para 116.79 dB."
-      inclinacao_ntf_float_db_oitava: 15.10 # Faixa OSR [16..512] com entrada em ponto flutuante (u_flt); 14.99 dB/oit com entrada 16b
-      inclinacao_medida_db_oitava: 15.10
+      inclinacao_ntf_float_db_oitava: 15.10
       inclinacao_teorica_db_oitava: 15.0
       faixa_inclinacao_osr: "[16..512] (Entrada Float)"
       sqnr_vs_osr_16b_db: { osr_16: 40.00, osr_32: 55.83, osr_64: 70.22, osr_128: 85.24, osr_256: 97.78, osr_512: 116.79 }
@@ -155,18 +233,57 @@ arquiteturas:
     sintese_sky130:
       celulas_totais: 385
       flip_flops: 44 # 21 e1 + 21 e2 + 1 saída + 1 ovf
-      area_fisica_um2: 3361.8 # Área líquida de células (-6.4% em relação ao CIFB)
-      nota_area: "A redução física real sobre o CIFB em Sky130 HD é de 6.4% (3361.8 vs 3593.0 um2), e não ~33% como sugerido por estimativas preliminares genéricas."
-      fmax_mhz: 120.0 # Período mínimo de 8.33 ns (8.22 ns dados + 0.11 ns setup)
-      nota_fmax: "A profundidade combinacional é maior devido à realimentação de erro com saturação no laço FIR."
-      potencia_total_mw: 1.56 # Vectorless @ 100 MHz, 1.8V
+      area_fisica_um2: 3361.8 # -6.4% vs CIFB
+      nota_area: "Redução física real sobre o CIFB em Sky130 HD é de 6.4% na síntese (3361.8 vs 3593.0 um2) e 5.0% em área de core pós-layout (11272.1 vs 11861.4 um2), com -15.1% de wirelength."
+      fmax_mhz: 120.0
+      historico_vectorless_substituido:
+        potencia_total_mw: 1.560
+        nota: "Estimativa estática vectorless anterior (que sugeria erradamente EF2 > CIFB), formalmente substituída pela medição dinâmica VCD/OpenSTA abaixo."
+    potencia_dinamica_vcd_100mhz:
+      pinos_anotados: 1426
+      senoide_nominal_a050:
+        interna_mw: 0.3560
+        chaveamento_mw: 0.1490
+        leakage_nw: 1.230
+        total_mw: 0.5050 # -3.3% vs CIFB!
+        energia_por_conversao_nyquist_pj: 323.2
+      dc_u0:
+        interna_mw: 0.1960
+        chaveamento_mw: 0.0194
+        leakage_nw: 1.180
+        total_mw: 0.2160 # -20.6% vs CIFB!
+        energia_por_conversao_nyquist_pj: 138.2
+      dc_u090_fs:
+        interna_mw: 0.2970
+        chaveamento_mw: 0.0978
+        leakage_nw: 1.220
+        total_mw: 0.3950 # -10.4% vs CIFB!
+        energia_por_conversao_nyquist_pj: 252.8
+      faixa_consumo_mw: "0.216 – 0.505 mW (2.34x)"
+      nota_potencia: "Com chaveamento real via VCD, o EF2 consome menos que o CIFB em todos os três regimes (-3.3% na senoide, -20.6% em DC u=0, -10.4% em DC u=+0.90 FS), invertendo o artefato da estimativa vectorless."
+    pos_layout_openlane:
+      area_core_um2: 11272.1 # -5.0% vs CIFB
+      area_die_um2: 15072.0
+      area_stdcell_pnr_um2: 4474.3
+      celulas_stdcell_pnr: 652
+      utilizacao_pct: 39.69
+      wirelength_um: 8077 # -15.1% vs CIFB
+      fmax_tt_mhz: 157.7
+      setup_slack_tt_ns: 3.658
+      fmax_ss_mhz: 96.4 # Único com slack negativo (-0.370 ns) em SS 100C 1.60V sob 2.0 ns de atraso externo
+      setup_slack_ss_ns: -0.370
+      hold_slack_min_ns: 0.105
+      caminho_critico_tt: "din[3] -> _745_ (19 estágios, atraso célula 4.409 ns, chegada 6.431 ns incl. 2.0 ns ext)"
+      drc_erros: 0
+      lvs_erros: 0
+      antenna_erros: 0
     estabilidade:
       tipo: "Incondicionalmente estável na faixa linear; desaturação instantânea"
-      excursao_maxima_lsb: 532106 # 16.24 * FS em 21 bits (folga de 2.0x)
-      tempo_recuperacao_ciclos: 1 # Desaturação em 1 único ciclo de clock (filtro FIR sem memória IIR)
+      excursao_maxima_lsb: 532106
+      tempo_recuperacao_ciclos: 1
     tons_idle_dc:
-      pior_caso_global_dbfs: -31.6 # Extremos em saturação +/-1
-      pior_caso_faixa_util_dbfs: -69.0 # No panorama de 200 códigos (|x| <= 0.90; nos zooms o pior caso é -73.2 dBFS em x=1/2)
+      pior_caso_global_dbfs: -31.6
+      pior_caso_faixa_util_dbfs: -69.0
       mediana_panorama_dbfs: -77.8
       presenca_platos: "Ausentes nos centros racionais internos (picos atenuados em 25 a 35 dB, similar ao CIFB)"
 
@@ -182,37 +299,73 @@ arquiteturas:
     stf_teorica: "z^-3 (latência exata de 3 ciclos de clock)"
     desempenho:
       sqnr_db_osr64_16b: 100.12
-      sqnr_db: 100.1 # 100.12 dB com Blackman-Harris periódica (100.7 dB com Hann)
+      sqnr_db: 100.1
       enob_bits: 16.3
-      nota_sqnr: "Saída multi-nível de 4 bits (8 níveis ímpares em [-7, +7]). O ganho massivo de resolução (+30 dB sobre a 2ª ordem) exige filtro de decimação digital multi-bit ou DAC multinível externo, deslocando custo para fora do bloco medido."
-      inclinacao_ntf_float_db_oitava: 21.11 # Faixa OSR [16..512] com entrada em ponto flutuante (u_flt); atinge 163.35 dB em OSR=512
-      inclinacao_medida_db_oitava: 21.11
+      nota_sqnr: "Saída multi-nível de 4 bits (8 níveis ímpares em [-7, +7]). O ganho massivo de resolução (+30 dB sobre a 2ª ordem) exige filtro de decimação digital multi-bit (ex.: CIC/sinc^3) ou DAC multinível externo, deslocando custo para fora do bloco medido."
+      inclinacao_ntf_float_db_oitava: 21.11
       inclinacao_teorica_db_oitava: 21.07
       faixa_inclinacao_osr: "[16..512] (Entrada Float)"
       sqnr_vs_osr_16b_db: { osr_16: 58.21, osr_32: 80.13, osr_64: 100.12, osr_128: 112.19, osr_256: 116.00, osr_512: 119.74 }
       sqnr_vs_osr_flt_db: { osr_16: 58.61, osr_32: 79.68, osr_64: 100.95, osr_128: 123.10, osr_256: 144.04, osr_512: 163.35 }
-      nota_inclinacao: "Com a janela Blackman-Harris periódica de 4 termos (denominador N) e estímulo em ponto flutuante (u_flt), a NTF do MASH mantém 21.11 dB/oitava em toda a faixa OSR [16..512] (atingindo 163.35 dB em OSR 512). No hardware RTL com entrada digital de 16 bits (W_IN=16), como STF=z^-3, o piso unshaped da palavra de entrada (Input 16b, +3.06 dB/oit) deixa folga de ~9.2 dB em OSR 64 e se esgota em OSR 128 (piso 112.93 dB vs NTF 123.10 dB)."
       declive_psd_db_decada: 60
     sintese_sky130:
       celulas_totais: 660
-      flip_flops: 64 # 3x (18 acc + 1 ovf) + registradores de pipeline e DCL
-      area_fisica_um2: 5353.9 # Área líquida de células padrão Sky130 HD
-      nota_area: "5353.9 um2 é a área física líquida de células padrão (Standard-Cell Area) extraída formalmente pelo Yosys via 'stat -liberty' em sky130_fd_sc_hd__tt_025C_1v80.lib (660 células). O valor de 5.992,4 um2 citado anteriormente é de origem não rastreada nos logs e scripts do repositório, sendo formalmente descartado sem justificativa inventada. A métrica de área líquida de standard-cells é a única válida e padronizada para as quatro arquiteturas."
-      fmax_mhz: 168.6 # Período mínimo de 5.93 ns (5.86 ns dados + 0.07 ns setup)
-      nota_fmax: "RESSALVA TÉCNICA: O valor de 168.6 MHz é maior que os 145.3 MHz da 1ª ordem isolada, apesar de o MASH conter três estágios idênticos de 1ª ordem. Essa inversão é um efeito de otimização/mapeamento combinacional diferente pelo Yosys/ABC em compilações independentes (uma célula nor4_1 de alto fanout no ddsm1 inseriu 1.31 ns adicionais). A comparação de f_max entre arquiteturas sintetizadas isoladamente é, portanto, instável."
-      potencia_total_mw: 3.27 # Vectorless @ 100 MHz, 1.8V
+      flip_flops: 64
+      area_fisica_um2: 5353.9 # Valor prévio 5992.4 descartado como não rastreado
+      fmax_mhz: 168.6
+      historico_vectorless_substituido:
+        potencia_total_mw: 3.270
+        nota: "Estimativa estática vectorless anterior (superestimava o consumo em 3.87x), formalmente substituída pela medição dinâmica VCD/OpenSTA abaixo."
+    potencia_dinamica_vcd_100mhz:
+      pinos_anotados: 2564
+      senoide_nominal_a050:
+        interna_mw: 0.5620
+        chaveamento_mw: 0.2840
+        leakage_nw: 2.220
+        total_mw: 0.8450
+        energia_por_conversao_nyquist_pj: 540.8
+      dc_u0:
+        interna_mw: 0.3560
+        chaveamento_mw: 0.0928
+        leakage_nw: 2.130
+        total_mw: 0.4490
+        energia_por_conversao_nyquist_pj: 287.4
+      dc_u090_fs:
+        interna_mw: 0.5220
+        chaveamento_mw: 0.2510
+        leakage_nw: 2.220
+        total_mw: 0.7730
+        energia_por_conversao_nyquist_pj: 494.7
+      faixa_consumo_mw: "0.449 – 0.845 mW (1.88x)"
+    pos_layout_openlane:
+      area_core_um2: 19590.0 # 3.60x vs ddsm1, 1.65x vs ddsm2
+      area_die_um2: 24826.4
+      area_stdcell_pnr_um2: 7365.8
+      celulas_stdcell_pnr: 1128
+      utilizacao_pct: 37.60
+      wirelength_um: 15526 # 3.93x vs ddsm1
+      fmax_tt_mhz: 172.7 # Abaixo do ddsm1 (188.2 MHz) — inversão da síntese isolada eliminada!
+      setup_slack_tt_ns: 4.208
+      fmax_ss_mhz: 102.3
+      setup_slack_ss_ns: 0.223
+      hold_slack_min_ns: 0.110
+      caminho_critico_tt: "din[5] -> _1451_ (13 estágios, atraso célula 3.868 ns, chegada 5.881 ns incl. 2.0 ns ext)"
+      drc_erros: 0
+      lvs_erros: 0
+      antenna_erros: 0
+      nota_fmax: "Pós-layout, o MASH (172.7 MHz TT / 102.3 MHz SS) fica corretamente abaixo da 1ª ordem isolada (188.2 MHz TT / 116.3 MHz SS) devido ao maior fanout e comprimento de interconexão (15.526 um vs 3.955 um)."
     estabilidade:
       tipo: "Incondicional em toda a faixa [-FS, +FS-1]"
       excursao_maxima_lsb: "Teto analítico rigoroso em 65536 LSB (2.00 * FS) em todos os estágios"
       tempo_recuperacao_ciclos: 0
     tons_idle_dc:
-      pior_caso_global_dbfs: -86.8 # Em x = 0
+      pior_caso_global_dbfs: -86.8
       centros_racionais_dbfs: "-96.3 dBFS em frações simples (x = 1/4, 1/2, 3/4)"
       mediana_panorama_dbfs: -92.4
       presenca_platos: "Completamente ausentes; excelente descorrelação do ruído de quantização"
 
 # ==============================================================================
-# TABELA RESUMO CONSOLIDADA
+# TABELA RESUMO CONSOLIDADA (DESEMPENHO + SÍNTESE + POTÊNCIA VCD + PÓS-LAYOUT)
 # ==============================================================================
 tabela_comparativa:
   colunas:
@@ -220,54 +373,72 @@ tabela_comparativa:
     - saida
     - sqnr_osr64_entrada_16b
     - inclinacao_ntf_osr16_512_entrada_float
-    - celulas_sky130
-    - area_celulas_um2
-    - fmax_mhz
-    - potencia_mw_vectorless
+    - area_sintese_um2
+    - area_core_pos_layout_um2
+    - fmax_sintese_mhz
+    - fmax_pos_layout_tt_mhz
+    - potencia_dinamica_vcd_mw
+    - energia_por_conversao_pj
+    - drc_lvs
   linhas:
     - arquitetura: "Piso Input 16b (u/FS)"
       saida: "16 bits (entrada)"
       sqnr_osr64_entrada_16b: "110.2 dB (teto do sistema 16b)"
       inclinacao_ntf_osr16_512_entrada_float: "3.06 dB/oit (teo: 3.01)"
-      celulas_sky130: null
-      area_celulas_um2: null
-      fmax_mhz: "—"
-      potencia_mw_vectorless: "—"
+      area_sintese_um2: null
+      area_core_pos_layout_um2: null
+      fmax_sintese_mhz: "—"
+      fmax_pos_layout_tt_mhz: "—"
+      potencia_dinamica_vcd_mw: "—"
+      energia_por_conversao_pj: "—"
+      drc_lvs: "—"
     - arquitetura: "1ª Ordem (ddsm1)"
       saida: "1 bit PDM"
       sqnr_osr64_entrada_16b: "46.6 dB (7.4 bits)"
       inclinacao_ntf_osr16_512_entrada_float: "8.83 dB/oit** (teo: 9.00)"
-      celulas_sky130: 169
-      area_celulas_um2: 1447.6
-      fmax_mhz: "145.3 MHz*"
-      potencia_mw_vectorless: "0.37 mW [Vectorless]"
+      area_sintese_um2: 1447.6
+      area_core_pos_layout_um2: 5439.0
+      fmax_sintese_mhz: "145.3 MHz*"
+      fmax_pos_layout_tt_mhz: "188.2 MHz (SS: 116.3)"
+      potencia_dinamica_vcd_mw: "0.259 mW (DC: 0.124–0.211)"
+      energia_por_conversao_pj: "165.8 pJ/conv"
+      drc_lvs: "0 DRC / 0 LVS"
     - arquitetura: "2ª Ordem CIFB (ddsm2)"
       saida: "1 bit PDM"
       sqnr_osr64_entrada_16b: "70.7 dB (11.4 bits)"
       inclinacao_ntf_osr16_512_entrada_float: "14.96 dB/oit (teo: 15.00)"
-      celulas_sky130: 398
-      area_celulas_um2: 3593.0
-      fmax_mhz: "170.1 MHz*"
-      potencia_mw_vectorless: "1.37 mW [Vectorless]"
+      area_sintese_um2: 3593.0
+      area_core_pos_layout_um2: 11861.4
+      fmax_sintese_mhz: "170.1 MHz*"
+      fmax_pos_layout_tt_mhz: "173.7 MHz (SS: 103.4)"
+      potencia_dinamica_vcd_mw: "0.522 mW (DC: 0.272–0.441)"
+      energia_por_conversao_pj: "334.1 pJ/conv"
+      drc_lvs: "0 DRC / 0 LVS"
     - arquitetura: "2ª Ordem EF (ddsm_ef2)"
       saida: "1 bit PDM"
       sqnr_osr64_entrada_16b: "70.2 dB (11.4 bits)"
       inclinacao_ntf_osr16_512_entrada_float: "15.10 dB/oit (teo: 15.00)"
-      celulas_sky130: 385
-      area_celulas_um2: 3361.8
-      fmax_mhz: "120.0 MHz*"
-      potencia_mw_vectorless: "1.56 mW [Vectorless]"
+      area_sintese_um2: 3361.8
+      area_core_pos_layout_um2: 11272.1
+      fmax_sintese_mhz: "120.0 MHz*"
+      fmax_pos_layout_tt_mhz: "157.7 MHz (SS: 96.4)"
+      potencia_dinamica_vcd_mw: "0.505 mW (DC: 0.216–0.395)"
+      energia_por_conversao_pj: "323.2 pJ/conv"
+      drc_lvs: "0 DRC / 0 LVS"
     - arquitetura: "3ª Ordem MASH 1-1-1"
       saida: "4 bits (8 níveis)"
       sqnr_osr64_entrada_16b: "100.1 dB (16.3 bits) [Saída multi-nível de 4 bits/8 níveis, não 1 bit: desloca custo de decimação/filtragem para fora do bloco medido]"
       inclinacao_ntf_osr16_512_entrada_float: "21.11 dB/oit (teo: 21.07)"
-      celulas_sky130: 660
-      area_celulas_um2: 5353.9
-      fmax_mhz: "168.6 MHz*"
-      potencia_mw_vectorless: "3.27 mW [Vectorless]"
+      area_sintese_um2: 5353.9
+      area_core_pos_layout_um2: 19590.0
+      fmax_sintese_mhz: "168.6 MHz*"
+      fmax_pos_layout_tt_mhz: "172.7 MHz (SS: 102.3)"
+      potencia_dinamica_vcd_mw: "0.845 mW (DC: 0.449–0.773)"
+      energia_por_conversao_pj: "540.8 pJ/conv"
+      drc_lvs: "0 DRC / 0 LVS"
   notas_tabela:
-    - "Separação de estímulos: a coluna 'inclinacao_ntf_osr16_512_entrada_float' mede o modulador isolado com entrada contínua em ponto flutuante (u_flt = A*FS*sin(...)) na faixa OSR [16..512] sob janela Blackman-Harris periódica de 4 termos (piso instrumental >307 dB). A coluna 'sqnr_osr64_entrada_16b' mede o sistema implementado com palavra de entrada de 16 bits (W_IN=16), limitado pelo teto 'Input 16b' (+3.06 dB/oit)."
-    - "*: f_max obtido por síntese e STA isolados em Sky130 HD (100 MHz, TT, 25°C, 1.8V). A inversão de velocidade entre o MASH (168.6 MHz) e a 1ª ordem (145.3 MHz) é artefato de otimização combinacional distinta pelo ABC/Yosys em execuções isoladas (porta nor4_1 de alto fanout no ddsm1), tornando a comparação de f_max entre arquiteturas sintetizadas individualmente instável."
-    - "**: Na 1ª ordem, mesmo com entrada em ponto flutuante não quantizada, a inclinação em OSR baixo ([16..64]) é 7.28 dB/oitava (subindo para 9.36 dB/oit em [32..512] e 8.83 dB/oit em [16..512]). Trata-se de comportamento físico real do modulador de 1ª ordem (correlação do erro de 1 bit com o sinal senoidal em OSR baixo), não artefato de janela."
-    - "Área de Células: Padronizada para todas as 4 arquiteturas como área líquida de standard-cells (stat -liberty em Sky130 HD). O valor prévio de 5.992,4 um2 citado para o MASH é de origem não rastreada nos logs e scripts do repositório, sendo formalmente descartado sem justificativas inventadas."
-    - "Ressalva de Potência: Estimativa estática vectorless via OpenSTA (report_power) a 100 MHz, 1.8V, TT, 25°C, sem arquivos SAIF/VCD de chaveamento dinâmico (a ser substituída na Fase 1)."
+    - "Separação de estímulos: 'inclinacao_ntf_osr16_512_entrada_float' mede o modulador isolado com entrada contínua em ponto flutuante (u_flt = A*FS*sin(...)) em OSR [16..512] sob janela Blackman-Harris periódica de 4 termos (piso instrumental >307 dB). 'sqnr_osr64_entrada_16b' mede o sistema implementado em RTL com entrada de 16 bits, limitado pelo piso 'Input 16b' (+3.06 dB/oit)."
+    - "*: f_max de síntese isolada (Yosys 0.52 sem resizer) exibia inversão espúria entre ddsm1 (145.3 MHz) e MASH (168.6 MHz) por artefato de mapeamento combinacional (nor4_1). Pós-layout (OpenLane v2.3.10 com SPEF, configuração idêntica e 2.0 ns de atraso externo), a inversão desaparece completamente: ddsm1 (188.2 MHz) > ddsm2 (173.7 MHz) ≈ MASH (172.7 MHz) > ddsm_ef2 (157.7 MHz)."
+    - "**: Na 1ª ordem, mesmo com entrada float não quantizada, a inclinação em OSR [16..64] é 7.28 dB/oit (8.83 dB/oit em [16..512]) por correlação determinística real do erro do quantizador de 1 bit com o sinal em OSR baixo."
+    - "Potência Dinâmica Real: Medida em OpenSTA 2.6.0 via read_vcd sobre simulação gate-level Sky130 HD com 100% dos pinos anotados, usando exatamente os vetores senoidais nominais de SQNR (A=0.50 FS, OSR=64, N=65.536) a 100 MHz, TT, 25°C, 1.80V. Energia por conversão calculada sobre f_Nyq = f_clk / OSR = 1.5625 MS/s. Estimativas vectorless antigas preservadas no histórico do YAML como substituídas."
+    - "Área: Síntese = área líquida de células padrão (stat -liberty); Pós-Layout = área de core (OpenLane v2.3.10, FP_CORE_UTIL=40%, utilização final 37.6–39.7%, 0 DRC, 0 LVS, 0 Antenna). Valor prévio não rastreado de 5.992,4 um2 para o MASH formalmente descartado."

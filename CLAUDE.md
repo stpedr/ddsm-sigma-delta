@@ -170,10 +170,10 @@ testbench fazem `` `include`` dele; o MATLAB lê com `model/le_params.m`.
 | `make cocotb` / `make cocotb2` / `make cocotb_ef2` / `make cocotb3` | 4/4 PASS nas 4 arquiteturas (100% aprovados) |
 | controles negativos | bit invertido detectado no índice exato; cabeçalho recusado; arquivo ausente acusado nas 4 arquiteturas |
 | `make lint` / `make lint2` / `make lint_ef2` / `make lint3` | 0 avisos nas quatro arquiteturas (Verilator 5.032 `-Wall`) |
-| Síntese Sky130 HD (1ª ordem) | 169 células: 20 flip-flops, área física 1.447,6 µm², f_max = 145,3 MHz |
-| Síntese Sky130 HD (2ª ordem CIFB) | 398 células: 42 flip-flops, área física 3.593,0 µm², f_max = 170,1 MHz |
-| Síntese Sky130 HD (2ª ordem EF) | 385 células: 44 flip-flops, área física 3.361,8 µm² (-6,4% vs CIFB), f_max = 120,0 MHz |
-| Síntese Sky130 HD (3ª ordem MASH) | 660 células: 64 flip-flops, área física 5.353,9 µm², f_max = 168,6 MHz* |
+| Síntese + Pós-Layout Sky130 HD (1ª ordem) | Síntese: 169 cél., 1.447,6 µm² | Pós-layout: 5.439,0 µm² core, $f_{\max}=188{,}2\text{ MHz}$ (TT) / 116,3 (SS), 0,259 mW (165,8 pJ/conv), 0 DRC / 0 LVS |
+| Síntese + Pós-Layout Sky130 HD (2ª ordem CIFB) | Síntese: 398 cél., 3.593,0 µm² | Pós-layout: 11.861,4 µm² core, $f_{\max}=173{,}7\text{ MHz}$ (TT) / 103,4 (SS), 0,522 mW (334,1 pJ/conv), 0 DRC / 0 LVS |
+| Síntese + Pós-Layout Sky130 HD (2ª ordem EF) | Síntese: 385 cél., 3.361,8 µm² | Pós-layout: 11.272,1 µm² core (−5,0% vs CIFB), $f_{\max}=157{,}7\text{ MHz}$ (TT) / 96,4 (SS), 0,505 mW (323,2 pJ/conv), 0 DRC / 0 LVS |
+| Síntese + Pós-Layout Sky130 HD (3ª ordem MASH) | Síntese: 660 cél., 5.353,9 µm² | Pós-layout: 19.590,0 µm² core, $f_{\max}=172{,}7\text{ MHz}$ (TT) / 102,3 (SS), 0,845 mW (540,8 pJ/conv), 0 DRC / 0 LVS |
 | `make test2` (bateria completa 2ª ordem CIFB) | 0 avisos lint, 0 divergências em 9 vetores, síntese e cocotb aprovados |
 | `make test_ef2` (bateria completa 2ª ordem EF) | 0 avisos lint, 0 divergências em 10 vetores, síntese e cocotb aprovados |
 | `make test3` (bateria completa 3ª ordem MASH) | 0 avisos lint, 0 divergências em 10 vetores, síntese e cocotb aprovados |

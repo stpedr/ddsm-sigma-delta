@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "version": 2,
+    "flow": "Classic"
+  },
+  "DESIGN_NAME": "ddsm2",
+  "VERILOG_FILES": ["dir::../../rtl/ddsm2.v"],
+  "VERILOG_INCLUDE_DIRS": ["dir::../../rtl"],
+  "PDK": "sky130A",
+  "STD_CELL_LIBRARY": "sky130_fd_sc_hd",
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 10.0,
+  "FP_SIZING": "relative",
+  "FP_CORE_UTIL": 40,
+  "FP_ASPECT_RATIO": 1.0,
+  "PL_TARGET_DENSITY_PCT": 55,
+  "RT_MAX_LAYER": "met4",
+  "FP_PDN_MULTILAYER": false,
+  "GRT_ALLOW_CONGESTION": false,
+  "RUN_LVS": true,
+  "RUN_MAGIC_DRC": true,
+  "RUN_KLAYOUT_DRC": false,
+  "RUN_ANTENNA_REPAIR": true
+}
